@@ -1,0 +1,27 @@
+{
+  "name": "hsa",
+  "version": "1.0.0",
+  "description": "Program for Handsya corp.",
+  "main": "app.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "nodemon app.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Slizty/Hsa.git"
+  },
+  "author": "Slizty",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/Slizty/Hsa/issues"
+  },
+  "homepage": "https://github.com/Slizty/Hsa#readme",
+  "dependencies": {
+    "bcrypt": "^5.1.1",
+    "bcryptjs": "^3.0.2",
+    "express": "^5.1.0",
+    "mongoose": "^8.13.2",
+    "nodemon": "^3.1.9"
+  }
+}
