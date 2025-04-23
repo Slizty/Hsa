@@ -13,4 +13,10 @@ router
   .patch(contractorController.updateContractor) // PATCH /contractors/:id - Update a contractor
   .delete(contractorController.deleteContractor); // DELETE /contractors/:id - Delete a contractor
 
+// Route for updating equipment
+router.patch(
+  '/:id/equipment/:equipmentIndex',
+  contractorController.updateEquipment
+);
+
 module.exports = router;

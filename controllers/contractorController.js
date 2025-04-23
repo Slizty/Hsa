@@ -6,3 +6,57 @@ exports.getContractor = factory.getOne(Contractor);
 exports.createContractor = factory.createOne(Contractor);
 exports.updateContractor = factory.updateOne(Contractor);
 exports.deleteContractor = factory.deleteOne(Contractor);
+
+exports.updateEquipment = async (req, res) => {
+  try {
+    const { id, equipmentIndex } = req.params;
+    const updateData = req.body;
+
+    // First, get the contractor to check equipment type
+    const contractor = await Contractor.findById(id);
+    if (!contractor) {
+      return res
+        .status(404)
+        .json({ status: 'fail', message: 'Contractor not found' });
+    }
+
+    // Clone update data to avoid modifying the request body
+    const processedData = { ...updateData };
+
+    // Apply the logic from both middlewares
+    const equipmentType = contractor.equipment[equipmentIndex].type;
+
+    if (equipmentType === 'resource' && processedData.daily) {
+      // From first middleware: For resource type, convert daily to price
+      processedData.price = processedData.daily;
+      delete processedData.daily;
+    } else if (equipmentType === 'equipment' && processedData.price) {
+      // From second middleware: For equipment type, convert price to daily
+      processedData.daily = processedData.price;
+      delete processedData.price;
+    }
+
+    // Prepare update fields
+    const updateField = {};
+    for (const key in processedData) {
+      updateField[`equipment.${equipmentIndex}.${key}`] = processedData[key];
+    }
+
+    // Update the document
+    const updatedContractor = await Contractor.findByIdAndUpdate(
+      id,
+      { $set: updateField },
+      { new: true, runValidators: true }
+    );
+
+    res.status(200).json({
+      status: 'success',
+      data: { contractor: updatedContractor },
+    });
+  } catch (err) {
+    res.status(400).json({
+      status: 'error',
+      message: err.message,
+    });
+  }
+};
