@@ -1,6 +1,9 @@
 const express = require('express');
 const router = express.Router();
 const contractorController = require('../controllers/contractorController');
+const authController = require('../controllers/authController');
+
+router.use(authController.protect);
 
 router
   .route('/')

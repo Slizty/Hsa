@@ -1,7 +1,10 @@
 const express = require('express');
 const invoiceController = require('../controllers/invoiceController');
+const authController = require('../controllers/authController');
 
 const router = express.Router();
+
+router.use(authController.protect);
 
 // Get all invoices and create a new invoice
 router
