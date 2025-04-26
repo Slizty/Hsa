@@ -1,0 +1,34 @@
+const express = require('express');
+const invoiceController = require('../controllers/invoiceController');
+
+const router = express.Router();
+
+// Get all invoices and create a new invoice
+router
+  .route('/')
+  .get(invoiceController.getAllInvoices)
+  .post(invoiceController.createInvoice);
+
+// Get, update, and delete a specific invoice
+router
+  .route('/:id')
+  .get(invoiceController.getInvoice)
+  .patch(invoiceController.updateInvoice)
+  .delete(invoiceController.deleteInvoice);
+
+// Update invoice status
+router.patch('/:id/status', invoiceController.updateInvoiceStatus);
+
+// Add a new item to an invoice
+router.post('/:id/items', invoiceController.addInvoiceItem);
+
+// Remove an item from an invoice
+router.delete('/:id/items/:itemId', invoiceController.removeInvoiceItem);
+
+// Get invoices for a specific contractor
+router.get(
+  '/contractor/:contractorName',
+  invoiceController.getContractorInvoices
+);
+
+module.exports = router;

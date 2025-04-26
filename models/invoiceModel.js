@@ -1,0 +1,177 @@
+const mongoose = require('mongoose');
+
+const invoiceSchema = new mongoose.Schema({
+  contractorName: {
+    type: String,
+    required: true,
+    ref: 'Contractor',
+  },
+  date: {
+    type: Date,
+    default: Date.now,
+  },
+  items: [
+    {
+      equipmentId: {
+        type: mongoose.Schema.Types.ObjectId,
+        required: true,
+      },
+      equipmentName: {
+        type: String,
+        required: true,
+      },
+      equipmentType: {
+        type: String,
+        enum: ['equipment', 'resource'],
+        required: true,
+      },
+      amount: {
+        type: Number,
+        required: true,
+        min: 1,
+      },
+      unitPrice: {
+        type: Number,
+        required: true,
+      },
+      totalPrice: {
+        type: Number,
+        required: true,
+      },
+    },
+  ],
+  totalAmount: {
+    type: Number,
+    default: 0,
+  },
+  status: {
+    type: String,
+    enum: ['pending', 'paid', 'cancelled'],
+    default: 'pending',
+  },
+});
+
+// Middleware to fetch contractor data and validate items before saving
+invoiceSchema.pre('save', async function (next) {
+  try {
+    // Find the contractor
+    const Contractor = mongoose.model('Contractor');
+    const contractor = await Contractor.findOne({ name: this.contractorName });
+
+    if (!contractor) {
+      return next(new Error(`Contractor "${this.contractorName}" not found`));
+    }
+
+    // Reset the total amount
+    this.totalAmount = 0;
+
+    // Validate and process each item
+    for (const item of this.items) {
+      // Find the equipment in contractor's equipment array
+      const equipment = contractor.equipment.find(
+        (eq) =>
+          eq._id.toString() === item.equipmentId.toString() ||
+          eq.name === item.equipmentName
+      );
+
+      if (!equipment) {
+        return next(
+          new Error(
+            `Equipment "${item.equipmentName}" not found for contractor "${this.contractorName}"`
+          )
+        );
+      }
+
+      // Set the equipment type and price based on contractor's equipment
+      item.equipmentType = equipment.type;
+
+      // Set the unit price based on equipment type
+      if (equipment.type === 'equipment') {
+        item.unitPrice = equipment.daily;
+      } else {
+        item.unitPrice = equipment.price;
+      }
+
+      // Calculate the total price for this item
+      item.totalPrice = item.unitPrice * item.amount;
+
+      // Add to the invoice total
+      this.totalAmount += item.totalPrice;
+    }
+
+    next();
+  } catch (error) {
+    next(error);
+  }
+});
+
+invoiceSchema.virtual('التاريخ').get(function () {
+  const date = this.date;
+  const days = [
+    'Sunday',
+    'Monday',
+    'Tuesday',
+    'Wednesday',
+    'Thursday',
+    'Friday',
+    'Saturday',
+  ];
+  const dayOfWeek = days[date.getDay()];
+
+  // Format date as DD/MM/YYYY
+  const day = date.getDate().toString().padStart(2, '0');
+  const month = (date.getMonth() + 1).toString().padStart(2, '0');
+  const year = date.getFullYear();
+
+  return `${dayOfWeek} ${day}/${month}/${year}`;
+});
+
+// Make sure virtuals are included when converting to JSON
+invoiceSchema.set('toJSON', { virtuals: true });
+invoiceSchema.set('toObject', { virtuals: true });
+
+// Method to add an item to the invoice
+invoiceSchema.methods.addItem = async function (equipmentName, amount) {
+  try {
+    const Contractor = mongoose.model('Contractor');
+    const contractor = await Contractor.findOne({ name: this.contractorName });
+
+    if (!contractor) {
+      throw new Error(`Contractor "${this.contractorName}" not found`);
+    }
+
+    const equipment = contractor.equipment.find(
+      (eq) => eq.name === equipmentName
+    );
+
+    if (!equipment) {
+      throw new Error(
+        `Equipment "${equipmentName}" not found for contractor "${this.contractorName}"`
+      );
+    }
+
+    const unitPrice =
+      equipment.type === 'equipment' ? equipment.daily : equipment.price;
+
+    this.items.push({
+      equipmentId: equipment._id,
+      equipmentName: equipment.name,
+      equipmentType: equipment.type,
+      amount: amount,
+      unitPrice: unitPrice,
+      totalPrice: unitPrice * amount,
+    });
+
+    // Recalculate total
+    this.totalAmount = this.items.reduce(
+      (total, item) => total + item.totalPrice,
+      0
+    );
+
+    return this;
+  } catch (error) {
+    throw error;
+  }
+};
+
+module.exports = mongoose.model('Invoice', invoiceSchema);

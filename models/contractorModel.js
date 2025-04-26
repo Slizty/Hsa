@@ -25,6 +25,10 @@ const contractorSchema = new mongoose.Schema({
     type: Date,
     default: Date.now,
   },
+  dues: {
+    type: Number,
+    default: 0,
+  },
 });
 
 contractorSchema.pre('save', function (next) {

@@ -3,6 +3,7 @@ const mongoose = require('mongoose');
 const errorHandler = require('./controllers/errorHandler');
 const contractorRoutes = require('./Routes/contractorRoutes');
 const userRoutes = require('./Routes/userRoutes');
+const invoiceRoutes = require('./Routes/invoiceRoutes');
 
 const app = express();
 
@@ -22,6 +23,7 @@ app.use(express.json()); // Middleware to parse JSON bodies
 
 app.use('/Hsa/contractors', contractorRoutes);
 app.use('/Hsa/users', userRoutes);
+app.use('/Hsa/invoices', invoiceRoutes);
 
 app.use(errorHandler);
 
