@@ -37,6 +37,10 @@ exports.createInvoice = catchAsync(async (req, res, next) => {
   // Save the invoice
   await invoice.save();
 
+  // Update contractor's dues
+  contractor.dues += invoice.totalAmount;
+  await contractor.save();
+
   res.status(201).json({
     status: 'success',
     data: invoice,
