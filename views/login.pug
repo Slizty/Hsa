@@ -1,0 +1,134 @@
+doctype html
+html(lang="en")
+  head
+    meta(charset="UTF-8")
+    meta(
+      content="width=device-width, initial-scale=1.0" 
+      name="viewport"
+      )
+    title Contractor Management System
+    style.
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        body {
+        background-color: #f5f9f7;
+        height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        }
+        .login-container {
+        background-color: white;
+        border-radius: 8px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        padding: 40px;
+        width: 400px;
+        text-align: center;
+        }
+        .logo {
+        margin-bottom: 30px;
+        }
+        .logo h1 {
+        color: #2e7d32;
+        font-size: 24px;
+        font-weight: 600;
+        }
+        .form-group {
+        margin-bottom: 20px;
+        text-align: left;
+        }
+        label {
+        display: block;
+        margin-bottom: 6px;
+        font-size: 14px;
+        color: #555;
+        }
+        input {
+        width: 100%;
+        padding: 12px;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        font-size: 14px;
+        }
+        button {
+        background-color: #2e7d32;
+        color: white;
+        border: none;
+        border-radius: 4px;
+        padding: 12px;
+        width: 100%;
+        font-size: 16px;
+        cursor: pointer;
+        transition: background-color 0.3s;
+        }
+        button:hover {
+        background-color: #1b5e20;
+        }
+        .error-message {
+        color: #d32f2f;
+        margin-top: 20px;
+        font-size: 14px;
+        display: none;
+        }
+  body
+    .login-container
+      .logo
+        h1 Contractor Management System
+      form#login-form
+        .form-group
+          label(for="username") Username
+          input#username(
+            required="" 
+            name="username" 
+            type="text"
+            )
+        .form-group
+          label(for="password") Password
+          input#password(
+            required="" 
+            name="password" 
+            type="password"
+            )
+        button(type="submit") Log In
+      #error-message.error-message Invalid username or password
+    script(src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js")
+    script.
+      document
+        .getElementById('login-form')
+        .addEventListener('submit', async function (e) {
+        e.preventDefault();
+        const username = document.getElementById('username').value;
+        const password = document.getElementById('password').value;
+        try {
+        // Use Axios to make the POST request
+        const response = await axios.post(
+        'http://127.0.0.1:9000/hsa/users/login',
+        {
+        username,
+        password,
+        }
+        );
+        // Axios automatically parses the JSON response, so response.data contains the body
+        if (response.status === 200 && response.data.token) {
+        // Store token and username in localStorage
+        localStorage.setItem('token', response.data.token);
+        localStorage.setItem('username', response.data.username);
+        // Redirect to dashboard
+        window.location.href = '/dashboard.html';
+        } else {
+        // If the response indicates failure (e.g., no token), show error
+        document.getElementById('error-message').style.display = 'block';
+        }
+        } catch (error) {
+        // Handle errors (e.g., 401 Unauthorized, network errors)
+        console.error(
+        'Login error:',
+        error.response ? error.response.data : error.message
+        );
+        document.getElementById('error-message').style.display = 'block';
+        }
+        });
