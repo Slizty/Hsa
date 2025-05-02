@@ -6,3 +6,9 @@ exports.getLogin = catchAsync(async (req, res, next) => {
     title: 'Log into your account',
   });
 });
+
+exports.getContractors = catchAsync(async (req, res, next) => {
+  res.status(200).render('contractor', {
+    title: 'Contractors',
+  });
+});

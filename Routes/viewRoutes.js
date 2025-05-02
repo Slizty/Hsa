@@ -4,4 +4,6 @@ const router = express.Router();
 
 router.route('/').get(viewController.getLogin);
 
+router.route('/contractor').get(viewController.getContractors);
+
 module.exports = router;

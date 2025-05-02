@@ -118,7 +118,7 @@ html(lang="en")
         localStorage.setItem('token', response.data.token);
         localStorage.setItem('username', response.data.username);
         // Redirect to dashboard
-        window.location.href = '/dashboard.html';
+        window.location.href = 'http://127.0.0.1:9000/hsa/contractor';
         } else {
         // If the response indicates failure (e.g., no token), show error
         document.getElementById('error-message').style.display = 'block';
