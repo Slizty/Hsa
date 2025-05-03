@@ -20,7 +20,7 @@ const createSendToken = (user, statusCode, res) => {
     expires: new Date(
       Date.now() + process.env.JWT_COOKIE_EXPIRES_IN * 24 * 60 * 60 * 1000
     ),
-    httpOnly: true,
+    httpOnly: false,
     secure: false, // set to true only in production with HTTPS
   };
 
@@ -123,4 +123,23 @@ exports.restrictTo = (...roles) => {
     }
     next();
   };
+};
+
+exports.isAdmin = async (req, res, next) => {
+  try {
+    // Get cookies from request
+    const cookies = req.cookies;
+
+    // Check if userRole cookie exists and equals 'mo'
+    if (cookies && cookies.userRole === 'mo') {
+      return next();
+    }
+
+    // Not authorized, redirect to contractors page
+    return res.redirect('/hsa/contractor');
+  } catch (error) {
+    // Handle any errors that occur
+    console.error(error);
+    return res.status(500).send('Internal Server Error');
+  }
 };

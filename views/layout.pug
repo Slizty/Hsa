@@ -1,0 +1,92 @@
+doctype html
+html(lang="en")
+  head
+    meta(charset="UTF-8")
+    meta(
+      content="width=device-width, initial-scale=1.0" 
+      name="viewport"
+    )
+    title #{title || 'HSA Management System'}
+    link(
+      href="/css/contractorStyle.css" 
+      rel="stylesheet"
+    )
+    block additionalStyles
+  body
+    header
+      h1 HSA Management System
+      nav.main-nav
+        ul.nav-tabs
+          li.nav-item
+            a.nav-link(href="/hsa/contractor" class=currentPage === 'contractors' ? 'active' : '') Contractors
+          li.nav-item
+            a.nav-link(href="/hsa/invoices" class=currentPage === 'invoices' ? 'active' : '') Invoices
+          li.nav-item
+            a.nav-link(href="/hsa/receipts" class=currentPage === 'receipts' ? 'active' : '') Receipts
+          li.nav-item.user-admin-only
+            a.nav-link(href="/hsa/users" class=currentPage === 'users' ? 'active' : '') Users
+    main
+      block content
+    
+    block modals
+    
+    script.
+
+        setTimeout(() => {
+        const cookie = document.cookie;
+        console.log('Cookie after delay:', cookie);
+        }, 2000);
+      document.addEventListener('DOMContentLoaded', function() {
+        // Try to get user role from JWT cookie
+        const jwtCookie = document.cookie
+          .split(';')
+          .map(cookie => cookie.trim())
+          .find(cookie => cookie.startsWith('jwt='));
+        console.log(document.cookie)
+
+        let userRole = '';
+        
+        // If we have a JWT cookie and it's not the logout value
+        if (jwtCookie && !jwtCookie.includes('loggedout')) {
+            console.log(1)
+          try {
+            // Get the token part
+            const token = jwtCookie.split('=')[1];
+            
+            // You can check if a user is admin by making a simple API request
+            // This is simpler than trying to decode JWT on the client side
+            fetch('users/check-role')
+              .then(response => response.json())
+              .then(data => {
+                // If the user has the 'mo' role, show the Users tab
+                if (data.role === 'mo') {
+                  document.querySelector('.user-admin-only').style.display = 'block';
+                } else {
+                  document.querySelector('.user-admin-only').style.display = 'none';
+                }
+              })
+              .catch(err => {
+                console.error('Error checking user role', err);
+                document.querySelector('.user-admin-only').style.display = 'none';
+              });
+          } catch (e) {
+            console.error('Error processing JWT', e);
+            document.querySelector('.user-admin-only').style.display = 'none';
+          }
+        } else {
+          // No valid JWT found, hide the Users tab
+          document.querySelector('.user-admin-only').style.display = 'none';
+        }
+        
+        // Disable clicking on current page link
+        const navLinks = document.querySelectorAll('.nav-link');
+        navLinks.forEach(link => {
+          if (link.classList.contains('active')) {
+            link.addEventListener('click', function(e) {
+              e.preventDefault(); // Prevent navigation if we're already on this page
+            });
+          }
+        });
+      });
+
+    block scripts

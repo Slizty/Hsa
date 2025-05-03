@@ -381,3 +381,66 @@ button {
     width: 90%;
   }
 }
+
+/* Navigation styles */
+.main-nav {
+  margin-top: 1rem;
+}
+
+.nav-tabs {
+  display: flex;
+  list-style: none;
+  border-bottom: 1px solid var(--medium-gray);
+  padding: 0;
+  margin: 0;
+}
+
+.nav-item {
+  margin-right: 0.5rem;
+}
+
+.nav-link {
+  display: block;
+  padding: 0.75rem 1.5rem;
+  color: var(--dark-gray);
+  text-decoration: none;
+  border-radius: 4px 4px 0 0;
+  border: 1px solid transparent;
+  border-bottom: none;
+  transition: all 0.2s;
+}
+
+.nav-link:hover {
+  background-color: var(--light-green);
+  color: var(--dark-green);
+}
+
+.nav-link.active {
+  background-color: var(--white);
+  color: var(--dark-green);
+  border-color: var(--medium-gray);
+  border-bottom-color: var(--white);
+  font-weight: 500;
+  margin-bottom: -1px;
+}
+
+/* Responsive navigation */
+@media (max-width: 768px) {
+  .nav-tabs {
+    flex-wrap: wrap;
+  }
+
+  .nav-item {
+    margin-right: 0.25rem;
+    margin-bottom: 0.25rem;
+  }
+
+  .nav-link {
+    padding: 0.5rem 1rem;
+    font-size: 0.9rem;
+  }
+}
+
+.user-admin-only {
+  display: none; /* Hidden by default, will be shown by JavaScript if user is admin */
+}
