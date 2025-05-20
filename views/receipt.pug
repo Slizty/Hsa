@@ -1,0 +1,136 @@
+extends layout
+
+block additionalStyles
+  link(href="/css/receiptStyle.css" rel="stylesheet")
+
+block content
+  .container
+    .sidebar
+      button#view-all-btn.sidebar-btn.active View All Receipts
+      button#new-receipt-btn.sidebar-btn Create New Receipt
+    .content
+      // Receipts List View
+      #receipts-list.panel.active
+        h2 All Receipts
+        .search-container
+          input#search-input(
+            placeholder="Search by contractor..." 
+            type="text"
+          )
+          button#search-btn Search
+        .table-container
+          table#receipts-table
+            thead
+              tr
+                th Receipt ID
+                th Contractor
+                th Period
+                th Total Amount
+                th Paid Amount
+                th Outstanding
+                th Actions
+            tbody#receipts-body
+              // Receipt rows will be added here dynamically
+      
+      // Receipt Detail View
+      #receipt-detail.panel
+        .back-container
+          button#back-to-list.secondary-btn &larr; Back to List
+        #receipt-info
+          // Receipt info will be added here dynamically
+
+block modals
+  #receipt-modal.modal
+    .modal-content
+      span.close ×
+      h2#modal-title Create New Receipt
+      form#receipt-form
+        .form-group
+          label(for="contractor-select") Contractor:
+          select#contractor-select(required="")
+            option(value="") Select a contractor
+            // Contractors will be loaded dynamically
+        .form-row
+          .form-group
+            label(for="period-type-select") Period Type:
+            select#period-type-select(required="")
+              option(value="weeks") Weeks
+              option(value="days") Days
+              option(value="months") Months
+              option(value="years") Years
+          .form-group
+            label(for="period-count-input") Period Count:
+            input#period-count-input(
+              value="1" 
+              min="1" 
+              type="number"
+              required=""
+            )
+        .form-group
+          label(for="paid-amount-input") Paid Amount:
+          input#paid-amount-input(
+            value="0" 
+            min="0" 
+            type="number"
+            step="0.01"
+            required=""
+          )
+        .form-actions
+          button#save-receipt-btn.primary-btn(type="submit") Save Receipt
+          button#cancel-btn.secondary-btn(type="button") Cancel
+          
+  // View Receipt Details Modal
+  #view-receipt-modal.modal
+    .modal-content.wide-modal
+      span.close ×
+      h2 Receipt Details
+      .receipt-details
+        .detail-row
+          span.label Receipt ID:
+          span#detail-id
+        .detail-row
+          span.label Contractor:
+          span#detail-contractor
+        .detail-row
+          span.label Period:
+          span#detail-period
+        .detail-row
+          span.label Total Amount:
+          span#detail-total
+        .detail-row
+          span.label Paid Amount:
+          span#detail-paid
+        .detail-row
+          span.label Outstanding Amount:
+          span#detail-outstanding
+        .detail-row
+          span.label Contractor Dues:
+          span#detail-dues
+        
+        h3 Invoices
+        .table-container
+          table#detail-invoices-table
+            thead
+              tr
+                th Invoice ID
+                th Date
+                th Total Amount
+                th Status
+                th Actions
+            tbody#detail-invoices-body
+              // Invoices will be added here dynamically
+        
+        .payment-update
+          label(for="paid-amount-update") Update Paid Amount:
+          input#paid-amount-update(
+            type="number"
+            min="0"
+            step="0.01"
+          )
+          button#update-payment-btn.secondary-btn Update
+        .detail-actions
+          button#close-detail-btn.secondary-btn Close
+          button#delete-receipt-btn.danger-btn Delete Receipt
+
+block scripts
+  script(src="/js/receiptScript.js")

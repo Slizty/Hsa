@@ -8,7 +8,7 @@ html(lang="en")
     )
     title #{title || 'HSA Management System'}
     link(
-      href="/css/contractorStyle.css" 
+      href="/css/layoutStyle.css" 
       rel="stylesheet"
     )
     block additionalStyles
@@ -20,9 +20,9 @@ html(lang="en")
           li.nav-item
             a.nav-link(href="/hsa/contractor" class=currentPage === 'contractors' ? 'active' : '') Contractors
           li.nav-item
-            a.nav-link(href="/hsa/invoices" class=currentPage === 'invoices' ? 'active' : '') Invoices
+            a.nav-link(href="/hsa/invoice" class=currentPage === 'invoices' ? 'active' : '') Invoices
           li.nav-item
-            a.nav-link(href="/hsa/receipts" class=currentPage === 'receipts' ? 'active' : '') Receipts
+            a.nav-link(href="/hsa/receipt" class=currentPage === 'receipts' ? 'active' : '') Receipts
           li.nav-item.user-admin-only
             a.nav-link(href="/hsa/users" class=currentPage === 'users' ? 'active' : '') Users
     main

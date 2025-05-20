@@ -6,4 +6,8 @@ router.route('/').get(viewController.getLogin);
 
 router.route('/contractor').get(viewController.getContractors);
 
+router.route('/invoice').get(viewController.getInvoices);
+
+router.route('/receipt').get(viewController.getReceipts);
+
 module.exports = router;

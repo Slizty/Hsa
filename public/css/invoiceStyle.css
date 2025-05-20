@@ -1,0 +1,386 @@
+/* Variables for consistent theming */
+:root {
+  --dark-green: #006400;
+  --medium-green: #008800;
+  --light-green: #e6f7e6;
+  --white: #ffffff;
+  --light-gray: #f5f5f5;
+  --medium-gray: #e0e0e0;
+  --dark-gray: #333333;
+  --danger: #d9534f;
+  --success: #5cb85c;
+}
+
+/* Global Reset and Base Styles */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+body {
+  background-color: var(--light-gray);
+  color: var(--dark-gray);
+  line-height: 1.6;
+}
+
+.container {
+  display: flex;
+  margin: 2rem auto;
+  max-width: 1200px;
+  min-height: calc(100vh - 140px);
+  background-color: var(--white);
+  box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+/* Sidebar styles */
+.sidebar {
+  width: 250px;
+  background-color: var(--light-green);
+  padding: 2rem 1rem;
+  border-right: 1px solid var(--medium-gray);
+}
+
+.sidebar-btn {
+  display: block;
+  width: 100%;
+  padding: 0.75rem 1rem;
+  margin-bottom: 0.5rem;
+  background-color: transparent;
+  border: none;
+  border-radius: 4px;
+  text-align: left;
+  cursor: pointer;
+  font-weight: 500;
+  transition: all 0.2s;
+}
+
+.sidebar-btn:hover {
+  background-color: rgba(0, 100, 0, 0.1);
+}
+
+.sidebar-btn.active {
+  background-color: var(--dark-green);
+  color: var(--white);
+}
+
+/* Content area styles */
+.content {
+  flex: 1;
+  padding: 2rem;
+  position: relative;
+}
+
+.panel {
+  display: none;
+}
+
+.panel.active {
+  display: block;
+}
+
+/* Button Styles */
+button {
+  cursor: pointer;
+  padding: 0.75rem 1.5rem;
+  border-radius: 4px;
+  font-weight: 500;
+  transition: all 0.2s;
+}
+
+.primary-btn {
+  background-color: var(--dark-green);
+  color: var(--white);
+  border: none;
+}
+
+.primary-btn:hover {
+  background-color: var(--medium-green);
+}
+
+.secondary-btn {
+  background-color: var(--white);
+  color: var(--dark-green);
+  border: 1px solid var(--dark-green);
+}
+
+.secondary-btn:hover {
+  background-color: var(--light-green);
+}
+
+.danger-btn {
+  background-color: var(--white);
+  color: var(--danger);
+  border: 1px solid var(--danger);
+}
+
+.danger-btn:hover {
+  background-color: var(--danger);
+  color: var(--white);
+}
+
+/* Search styles */
+.search-container {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 1.5rem;
+}
+
+#search-input {
+  padding: 0.75rem;
+  border: 1px solid var(--medium-gray);
+  border-radius: 4px;
+  flex: 1;
+  min-width: 250px;
+}
+
+#search-btn {
+  background-color: var(--dark-green);
+  color: var(--white);
+  border: none;
+}
+
+#search-btn:hover {
+  background-color: var(--medium-green);
+}
+
+/* Form Styles */
+.form-group {
+  margin-bottom: 1.5rem;
+}
+
+.form-group label {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-weight: 500;
+}
+
+.form-group input,
+.form-group select {
+  width: 100%;
+  padding: 0.75rem;
+  border: 1px solid var(--medium-gray);
+  border-radius: 4px;
+  font-size: 1rem;
+}
+
+.form-row {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-end;
+  margin-bottom: 1rem;
+}
+
+.form-row .form-group {
+  flex: 1;
+  margin-bottom: 0;
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 1rem;
+  margin-top: 2rem;
+}
+
+/* Table Styles */
+.table-container {
+  overflow-x: auto;
+  margin-bottom: 20px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 20px;
+}
+
+th {
+  background-color: var(--dark-green);
+  color: var(--white);
+  text-align: left;
+  padding: 12px;
+  font-weight: 600;
+}
+
+td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--medium-gray);
+}
+
+tbody tr:hover {
+  background-color: var(--light-green);
+}
+
+/* Modal Styles */
+.modal {
+  display: none;
+  position: fixed;
+  z-index: 1000;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.5);
+  overflow: auto;
+}
+
+.modal-content {
+  background-color: var(--white);
+  margin: 5% auto;
+  padding: 2rem;
+  border-radius: 8px;
+  width: 80%;
+  max-width: 800px;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+}
+
+.close {
+  color: var(--dark-gray);
+  float: right;
+  font-size: 28px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.close:hover {
+  color: var(--dark-gray);
+}
+
+/* Invoice Items Styles */
+.items-list {
+  margin-bottom: 15px;
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.item-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px;
+  border: 1px solid var(--medium-gray);
+  border-radius: 4px;
+  margin-bottom: 8px;
+  background-color: var(--light-gray);
+}
+
+.item-info {
+  flex-grow: 1;
+}
+
+.item-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.invoice-total {
+  display: flex;
+  justify-content: flex-end;
+  font-size: 1.2rem;
+  font-weight: 600;
+  margin: 15px 0;
+  color: var(--dark-green);
+}
+
+/* Invoice Detail Styles */
+.invoice-details {
+  padding: 15px 0;
+}
+
+.detail-row {
+  display: flex;
+  margin-bottom: 10px;
+}
+
+.detail-row .label {
+  font-weight: 600;
+  width: 150px;
+  color: var(--dark-green);
+}
+
+.total {
+  margin-top: 15px;
+  font-size: 1.2rem;
+}
+
+.status-update {
+  margin: 20px 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.status-update label {
+  margin-bottom: 0;
+  white-space: nowrap;
+}
+
+.status-update select {
+  width: auto;
+}
+
+.detail-actions {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 25px;
+}
+
+/* Status Styles */
+.status-badge {
+  padding: 4px 8px;
+  border-radius: 12px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  text-transform: capitalize;
+}
+
+.status-pending {
+  background-color: #ffefc2;
+  color: #b7891b;
+}
+
+.status-paid {
+  background-color: var(--light-green);
+  color: var(--dark-green);
+}
+
+.status-cancelled {
+  background-color: #ffdfdf;
+  color: var(--danger);
+}
+
+/* Responsive Adjustments */
+@media screen and (max-width: 768px) {
+  .container {
+    flex-direction: column;
+  }
+
+  .sidebar {
+    width: 100%;
+    border-right: none;
+    border-bottom: 1px solid var(--medium-gray);
+    padding: 1rem;
+  }
+
+  .form-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .modal-content {
+    width: 95%;
+    padding: 15px;
+  }
+
+  .detail-row {
+    flex-direction: column;
+  }
+
+  .detail-row .label {
+    width: 100%;
+  }
+}

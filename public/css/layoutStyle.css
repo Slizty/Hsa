@@ -402,7 +402,7 @@ button {
 .nav-link {
   display: block;
   padding: 0.75rem 1.5rem;
-  color: var(--dark-gray);
+  color: var(--white);
   text-decoration: none;
   border-radius: 4px 4px 0 0;
   border: 1px solid transparent;

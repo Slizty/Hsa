@@ -1,0 +1,117 @@
+extends layout
+
+block additionalStyles
+  link(href="/css/invoiceStyle.css" rel="stylesheet")
+
+block content
+  .container
+    .sidebar
+      button#view-all-btn.sidebar-btn.active View All Invoices
+      button#new-invoice-btn.sidebar-btn Create New Invoice
+    .content
+      // Invoices List View
+      #invoices-list.panel.active
+        h2 All Invoices
+        .search-container
+          input#search-input(
+            placeholder="Search by contractor..." 
+            type="text"
+          )
+          button#search-btn Search
+        .table-container
+          table#invoices-table
+            thead
+              tr
+                th Invoice ID
+                th Contractor
+                th Date
+                th Total Amount
+                th Status
+                th Actions
+            tbody#invoices-body
+              // Invoice rows will be added here dynamically
+      
+      // Invoice Modal
+block modals
+  #invoice-modal.modal
+    .modal-content
+      span.close ×
+      h2#modal-title Create New Invoice
+      form#invoice-form
+        .form-group
+          label(for="contractor-select") Contractor:
+          select#contractor-select(required="")
+            option(value="") Select a contractor
+            // Contractors will be loaded dynamically
+        #items-container
+          h3 Items
+          #items-list.items-list
+            // Items will be added here dynamically
+          .form-row
+            .form-group
+              label(for="equipment-select") Equipment:
+              select#equipment-select
+                option(value="") Select equipment
+                // Equipment will be loaded dynamically based on selected contractor
+            .form-group
+              label(for="amount-input") Amount:
+              input#amount-input(
+                value="1" 
+                min="1" 
+                type="number"
+              )
+            button#add-item-btn.secondary-btn(type="button") Add Item
+        .invoice-total
+          span Total Amount:
+          span#total-amount 0.00
+        .form-actions
+          button#save-invoice-btn.primary-btn(type="submit") Save Invoice
+          button#cancel-btn.secondary-btn(type="button") Cancel
+          
+  // View Invoice Modal
+  #view-invoice-modal.modal
+    .modal-content
+      span.close ×
+      h2 Invoice Details
+      .invoice-details
+        .detail-row
+          span.label Invoice ID:
+          span#detail-id
+        .detail-row
+          span.label Contractor:
+          span#detail-contractor
+        .detail-row
+          span.label Date:
+          span#detail-date
+        .detail-row
+          span.label Status:
+          span#detail-status
+        h3 Items
+        .table-container
+          table#detail-items-table
+            thead
+              tr
+                th Equipment
+                th Type
+                th Amount
+                th Unit Price
+                th Total Price
+                th Actions
+            tbody#detail-items-body
+              // Items will be added here dynamically
+        .detail-row.total
+          span.label Total Amount:
+          span#detail-total
+        .status-update
+          label(for="status-select") Update Status:
+          select#status-select
+            option(value="pending") Pending
+            option(value="paid") Paid
+            option(value="cancelled") Cancelled
+          button#update-status-btn.secondary-btn Update
+        .detail-actions
+          button#close-detail-btn.secondary-btn Close
+          button#delete-invoice-btn.danger-btn Delete Invoice
+
+block scripts
+  script(src="/js/invoiceScript.js")
