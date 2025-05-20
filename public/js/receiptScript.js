@@ -90,7 +90,7 @@ document.addEventListener('DOMContentLoaded', function () {
       return;
     }
 
-    fetch(`/hsa/receipts/contractors/${encodeURIComponent(searchTerm)}`)
+    fetch(`/hsa/receipts/contractor/${encodeURIComponent(searchTerm)}`)
       .then((response) => {
         if (!response.ok) {
           throw new Error('Error searching receipts');
@@ -174,19 +174,14 @@ document.addEventListener('DOMContentLoaded', function () {
       const outstanding = receipt.totalAmount - receipt.paidAmount;
 
       tr.innerHTML = `
-        <td>${receipt._id}</td>
         <td>${receipt.contractorName}</td>
         <td>${receipt.period}</td>
         <td>₹${receipt.totalAmount.toFixed(2)}</td>
         <td>₹${receipt.paidAmount.toFixed(2)}</td>
         <td>₹${outstanding.toFixed(2)}</td>
         <td>
-          <button class="secondary-btn view-receipt" data-id="${
-            receipt._id
-          }">View</button>
-          <button class="danger-btn delete-receipt" data-id="${
-            receipt._id
-          }">Delete</button>
+          <button class="view-btn" data-id="${receipt._id}">View</button>
+          <button class="delete-btn" data-id="${receipt._id}">Delete</button>
         </td>
       `;
 
@@ -194,13 +189,13 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     // Add event listeners to view and delete buttons
-    document.querySelectorAll('.view-receipt').forEach((btn) => {
+    document.querySelectorAll('.view-btn').forEach((btn) => {
       btn.addEventListener('click', function () {
         viewReceiptDetails(this.dataset.id);
       });
     });
 
-    document.querySelectorAll('.delete-receipt').forEach((btn) => {
+    document.querySelectorAll('.delete-btn').forEach((btn) => {
       btn.addEventListener('click', function () {
         if (confirm('Are you sure you want to delete this receipt?')) {
           deleteReceiptById(this.dataset.id);
@@ -296,27 +291,220 @@ document.addEventListener('DOMContentLoaded', function () {
         .toString()
         .padStart(2, '0')}/${date.getFullYear()}`;
 
+      // Create status dropdown for each invoice
+      const statusOptions = ['pending', 'paid', 'cancelled'];
+      const statusDropdown = document.createElement('select');
+      statusDropdown.className = 'invoice-status-select';
+      statusDropdown.dataset.id = invoice._id;
+
+      statusOptions.forEach((status) => {
+        const option = document.createElement('option');
+        option.value = status;
+        option.textContent = status.charAt(0).toUpperCase() + status.slice(1);
+        if (status === invoice.status) {
+          option.selected = true;
+        }
+        statusDropdown.appendChild(option);
+      });
+
+      // Add change event listener to status dropdown
+      statusDropdown.addEventListener('change', function () {
+        updateInvoiceStatus(invoice._id, this.value);
+      });
+
       tr.innerHTML = `
         <td>${invoice._id}</td>
         <td>${formattedDate}</td>
         <td>₹${invoice.totalAmount.toFixed(2)}</td>
-        <td>${invoice.status}</td>
+        <td class="status-cell"></td>
         <td>
-          <button class="secondary-btn view-invoice" data-id="${
+          <button class="view-invoice-btn" data-id="${
             invoice._id
           }">View</button>
         </td>
       `;
 
-      tbody.appendChild(tr);
-    });
+      // Add the status dropdown to the status cell
+      tr.querySelector('.status-cell').appendChild(statusDropdown);
 
-    // Add event listeners to view invoice buttons
-    document.querySelectorAll('.view-invoice').forEach((btn) => {
-      btn.addEventListener('click', function () {
-        window.location.href = `/hsa/invoice#${this.dataset.id}`;
-      });
+      tbody.appendChild(tr);
+
+      // Add event listeners to view invoice buttons
+      tr.querySelector('.view-invoice-btn').addEventListener(
+        'click',
+        function () {
+          viewInvoiceInModal(invoice._id);
+        }
+      );
     });
+  }
+
+  function updateInvoiceStatus(invoiceId, newStatus) {
+    fetch(`/hsa/invoices/${invoiceId}/status`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ status: newStatus }),
+    })
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error('Error updating invoice status');
+        }
+        return response.json();
+      })
+      .then((data) => {
+        showNotification('Invoice status updated successfully', 'success');
+      })
+      .catch((error) => {
+        console.error('Error:', error);
+        showNotification('Error updating invoice status', 'error');
+      });
+  }
+
+  function viewInvoiceInModal(invoiceId) {
+    // Create a modal to display invoice details
+    let invoiceViewModal = document.getElementById('invoice-view-modal');
+
+    if (!invoiceViewModal) {
+      // Create the modal if it doesn't exist
+      invoiceViewModal = document.createElement('div');
+      invoiceViewModal.id = 'invoice-view-modal';
+      invoiceViewModal.className = 'modal';
+
+      const modalContent = document.createElement('div');
+      modalContent.className = 'modal-content';
+
+      const closeSpan = document.createElement('span');
+      closeSpan.className = 'close';
+      closeSpan.innerHTML = '&times;';
+      closeSpan.onclick = function () {
+        invoiceViewModal.style.display = 'none';
+      };
+
+      const modalTitle = document.createElement('h2');
+      modalTitle.textContent = 'Invoice Details';
+
+      const invoiceDetailsDiv = document.createElement('div');
+      invoiceDetailsDiv.id = 'invoice-details-container';
+
+      modalContent.appendChild(closeSpan);
+      modalContent.appendChild(modalTitle);
+      modalContent.appendChild(invoiceDetailsDiv);
+      invoiceViewModal.appendChild(modalContent);
+
+      document.body.appendChild(invoiceViewModal);
+
+      // Close when clicking outside
+      window.addEventListener('click', function (event) {
+        if (event.target === invoiceViewModal) {
+          invoiceViewModal.style.display = 'none';
+        }
+      });
+    }
+
+    // Fetch and display invoice details
+    fetch(`/hsa/invoices/${invoiceId}`)
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error('Error loading invoice details');
+        }
+        return response.json();
+      })
+      .then((data) => {
+        const invoice = data.data;
+        const detailsContainer = document.getElementById(
+          'invoice-details-container'
+        );
+
+        // Format date
+        const date = new Date(invoice.date);
+        const formattedDate = `${date.getDate().toString().padStart(2, '0')}/${(
+          date.getMonth() + 1
+        )
+          .toString()
+          .padStart(2, '0')}/${date.getFullYear()}`;
+
+        let itemsHtml = '';
+        invoice.items.forEach((item) => {
+          itemsHtml += `
+            <tr>
+              <td>${item.equipmentName}</td>
+              <td>${item.equipmentType}</td>
+              <td>${item.amount}</td>
+              <td>₹${item.unitPrice.toFixed(2)}</td>
+              <td>₹${item.totalPrice.toFixed(2)}</td>
+            </tr>
+          `;
+        });
+
+        detailsContainer.innerHTML = `
+          <div class="invoice-detail-section">
+            <div class="detail-row">
+              <span class="label">Invoice ID:</span>
+              <span>${invoice._id}</span>
+            </div>
+            <div class="detail-row">
+              <span class="label">Contractor:</span>
+              <span>${invoice.contractorName}</span>
+            </div>
+            <div class="detail-row">
+              <span class="label">Date:</span>
+              <span>${formattedDate}</span>
+            </div>
+            <div class="detail-row">
+              <span class="label">Status:</span>
+              <span class="status-pill status-${invoice.status}">${
+          invoice.status
+        }</span>
+            </div>
+          </div>
+          
+          <h3>Items</h3>
+          <div class="table-container">
+            <table class="invoice-items-table">
+              <thead>
+                <tr>
+                  <th>Equipment</th>
+                  <th>Type</th>
+                  <th>Amount</th>
+                  <th>Unit Price</th>
+                  <th>Total Price</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${itemsHtml}
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td colspan="4" class="total-label">Total Amount:</td>
+                  <td class="total-value">₹${invoice.totalAmount.toFixed(
+                    2
+                  )}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+          
+          <div class="invoice-actions">
+            <button class="close-invoice-btn">Close</button>
+          </div>
+        `;
+
+        // Add event listener to close button
+        detailsContainer
+          .querySelector('.close-invoice-btn')
+          .addEventListener('click', function () {
+            invoiceViewModal.style.display = 'none';
+          });
+
+        // Show the modal
+        invoiceViewModal.style.display = 'block';
+      })
+      .catch((error) => {
+        console.error('Error:', error);
+        showNotification('Error loading invoice details', 'error');
+      });
   }
 
   function handleReceiptSubmit(e) {
