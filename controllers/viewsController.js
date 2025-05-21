@@ -27,3 +27,10 @@ exports.getReceipts = catchAsync(async (req, res, next) => {
     currentPage: 'Reciepts',
   });
 });
+
+exports.getUsers = catchAsync(async (req, res, next) => {
+  res.status(200).render('user', {
+    title: 'Users',
+    currentPage: 'Users',
+  });
+});

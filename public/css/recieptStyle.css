@@ -1,90 +1,192 @@
-/* Receipts Page Styling */
+/* Variables for consistent theming */
+:root {
+  --dark-green: #006400;
+  --medium-green: #008800;
+  --light-green: #e6f7e6;
+  --white: #ffffff;
+  --light-gray: #f5f5f5;
+  --medium-gray: #e0e0e0;
+  --dark-gray: #333333;
+  --danger: #d9534f;
+  --success: #5cb85c;
+}
 
-/* Main Container Layout */
+/* Global Reset and Base Styles */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+body {
+  background-color: var(--light-gray);
+  color: var(--dark-gray);
+  line-height: 1.6;
+}
+
 .container {
   display: flex;
-  min-height: calc(100vh - 80px);
-  background-color: #f6f8fa;
+  margin: 2rem auto;
+  max-width: 1200px;
+  min-height: calc(100vh - 140px);
+  background-color: var(--white);
+  box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+  border-radius: 8px;
+  overflow: hidden;
 }
 
+/* Sidebar styles */
 .sidebar {
-  width: 200px;
-  background-color: #013220;
-  padding: 20px 0;
-  box-shadow: 2px 0 5px rgba(0, 0, 0, 0.1);
+  width: 250px;
+  background-color: var(--light-green);
+  padding: 2rem 1rem;
+  border-right: 1px solid var(--medium-gray);
 }
 
-.content {
-  flex: 1;
-  padding: 20px;
-}
-
-/* Sidebar Buttons */
 .sidebar-btn {
   display: block;
   width: 100%;
-  padding: 12px 15px;
-  text-align: left;
-  background: none;
+  padding: 0.75rem 1rem;
+  margin-bottom: 0.5rem;
+  background-color: transparent;
   border: none;
-  color: white;
-  font-size: 16px;
+  border-radius: 4px;
+  text-align: left;
   cursor: pointer;
-  transition: background-color 0.3s;
+  font-weight: 500;
+  transition: all 0.2s;
 }
 
 .sidebar-btn:hover {
-  background-color: rgba(255, 255, 255, 0.1);
+  background-color: rgba(0, 100, 0, 0.1);
 }
 
 .sidebar-btn.active {
-  background-color: rgba(255, 255, 255, 0.2);
-  font-weight: bold;
+  background-color: var(--dark-green);
+  color: var(--white);
 }
 
-/* Panel Styling */
+/* Content area styles */
+.content {
+  flex: 1;
+  padding: 2rem;
+  position: relative;
+}
+
 .panel {
   display: none;
-  animation: fadeIn 0.3s;
 }
 
 .panel.active {
   display: block;
 }
 
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
+/* Button Styles */
+button {
+  cursor: pointer;
+  padding: 0.75rem 1.5rem;
+  border-radius: 4px;
+  font-weight: 500;
+  transition: all 0.2s;
 }
 
-/* Search Container */
+.primary-btn {
+  background-color: var(--dark-green);
+  color: var(--white);
+  border: none;
+}
+
+.primary-btn:hover {
+  background-color: var(--medium-green);
+}
+
+.secondary-btn {
+  background-color: var(--white);
+  color: var(--dark-green);
+  border: 1px solid var(--dark-green);
+}
+
+.secondary-btn:hover {
+  background-color: var(--light-green);
+}
+
+.danger-btn {
+  background-color: var(--white);
+  color: var(--danger);
+  border: 1px solid var(--danger);
+}
+
+.danger-btn:hover {
+  background-color: var(--danger);
+  color: var(--white);
+}
+
+/* Search styles */
 .search-container {
   display: flex;
-  margin-bottom: 20px;
+  gap: 8px;
+  margin-bottom: 1.5rem;
 }
 
-.search-container input {
+#search-input {
+  padding: 0.75rem;
+  border: 1px solid var(--medium-gray);
+  border-radius: 4px;
   flex: 1;
-  padding: 10px;
-  border: 1px solid #ddd;
-  border-radius: 4px 0 0 4px;
-  font-size: 14px;
+  min-width: 250px;
 }
 
-.search-container button {
-  padding: 10px 15px;
-  background-color: #013220;
-  color: white;
+#search-btn {
+  background-color: var(--dark-green);
+  color: var(--white);
   border: none;
-  border-radius: 0 4px 4px 0;
-  cursor: pointer;
 }
 
-/* Table Styling */
+#search-btn:hover {
+  background-color: var(--medium-green);
+}
+
+/* Form Styles */
+.form-group {
+  margin-bottom: 1.5rem;
+}
+
+.form-group label {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-weight: 500;
+}
+
+.form-group input,
+.form-group select {
+  width: 100%;
+  padding: 0.75rem;
+  border: 1px solid var(--medium-gray);
+  border-radius: 4px;
+  font-size: 1rem;
+}
+
+.form-row {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-end;
+  margin-bottom: 1rem;
+}
+
+.form-row .form-group {
+  flex: 1;
+  margin-bottom: 0;
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 1rem;
+  margin-top: 2rem;
+}
+
+/* Table Styles */
 .table-container {
   overflow-x: auto;
   margin-bottom: 20px;
@@ -93,66 +195,27 @@
 table {
   width: 100%;
   border-collapse: collapse;
-  background-color: white;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  margin-bottom: 20px;
 }
 
 th {
-  background-color: #013220;
-  color: white;
+  background-color: var(--dark-green);
+  color: var(--white);
   text-align: left;
-  padding: 12px 15px;
+  padding: 12px;
+  font-weight: 600;
 }
 
 td {
-  padding: 10px 15px;
-  border-bottom: 1px solid #ddd;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--medium-gray);
 }
 
-tr:hover {
-  background-color: #f5f5f5;
+tbody tr:hover {
+  background-color: var(--light-green);
 }
 
-/* Button Styling */
-.primary-btn,
-.secondary-btn,
-.danger-btn {
-  padding: 8px 12px;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 14px;
-  transition: background-color 0.3s;
-}
-
-.primary-btn {
-  background-color: #013220;
-  color: white;
-}
-
-.primary-btn:hover {
-  background-color: #024e32;
-}
-
-.secondary-btn {
-  background-color: #e0e0e0;
-  color: #333;
-}
-
-.secondary-btn:hover {
-  background-color: #d0d0d0;
-}
-
-.danger-btn {
-  background-color: #f44336;
-  color: white;
-}
-
-.danger-btn:hover {
-  background-color: #d32f2f;
-}
-
-/* Modal Styling */
+/* Modal Styles */
 .modal {
   display: none;
   position: fixed;
@@ -162,128 +225,126 @@ tr:hover {
   width: 100%;
   height: 100%;
   background-color: rgba(0, 0, 0, 0.5);
+  overflow: auto;
 }
 
 .modal-content {
-  position: relative;
-  background-color: white;
-  margin: 10% auto;
-  padding: 20px;
-  width: 500px;
-  max-width: 90%;
+  background-color: var(--white);
+  margin: 5% auto;
+  padding: 2rem;
   border-radius: 8px;
+  width: 80%;
+  max-width: 800px;
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
-  animation: slideDown 0.3s;
-}
-
-.wide-modal {
-  width: 800px;
-}
-
-@keyframes slideDown {
-  from {
-    transform: translateY(-50px);
-    opacity: 0;
-  }
-  to {
-    transform: translateY(0);
-    opacity: 1;
-  }
 }
 
 .close {
-  position: absolute;
-  right: 20px;
-  top: 15px;
-  font-size: 24px;
+  color: var(--dark-gray);
+  float: right;
+  font-size: 28px;
+  font-weight: bold;
   cursor: pointer;
 }
 
 .close:hover {
-  color: #013220;
+  color: var(--dark-gray);
 }
 
-/* Form Styling */
-.form-group {
-  margin-bottom: 15px;
-}
-
-.form-row {
-  display: flex;
-  gap: 15px;
-}
-
-.form-row .form-group {
-  flex: 1;
-}
-
-label {
-  display: block;
-  margin-bottom: 5px;
-  font-weight: 500;
-}
-
-input,
-select {
-  width: 100%;
-  padding: 8px 10px;
-  border: 1px solid #ddd;
-  border-radius: 4px;
-  font-size: 14px;
-}
-
-.form-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  margin-top: 20px;
-}
-
-/* Receipt Details */
+/* Receipt Details Styles */
 .receipt-details {
-  margin-bottom: 20px;
+  padding: 15px 0;
 }
 
 .detail-row {
   display: flex;
   margin-bottom: 10px;
-  padding: 8px 0;
-  border-bottom: 1px solid #eee;
 }
 
 .detail-row .label {
-  width: 180px;
-  font-weight: 500;
-  color: #555;
+  font-weight: 600;
+  width: 150px;
+  color: var(--dark-green);
 }
 
-.back-container {
-  margin-bottom: 20px;
+.total {
+  margin-top: 15px;
+  font-size: 1.2rem;
 }
 
 .payment-update {
+  margin: 20px 0;
   display: flex;
   align-items: center;
   gap: 10px;
-  margin: 20px 0;
+}
+
+.payment-update label {
+  margin-bottom: 0;
+  white-space: nowrap;
 }
 
 .payment-update input {
   width: 150px;
 }
 
-/* Detail Actions */
 .detail-actions {
   display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  margin-top: 20px;
+  justify-content: space-between;
+  margin-top: 25px;
 }
 
-/* Receipt Info Section */
-#receipt-info {
-  background-color: white;
-  padding: 20px;
-  border-radius: 8px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+/* Status Styles */
+.status-badge {
+  padding: 4px 8px;
+  border-radius: 12px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  text-transform: capitalize;
+}
+
+.status-pending {
+  background-color: #ffefc2;
+  color: #b7891b;
+}
+
+.status-paid {
+  background-color: var(--light-green);
+  color: var(--dark-green);
+}
+
+.status-cancelled {
+  background-color: #ffdfdf;
+  color: var(--danger);
+}
+
+/* Responsive Adjustments */
+@media screen and (max-width: 768px) {
+  .container {
+    flex-direction: column;
+  }
+
+  .sidebar {
+    width: 100%;
+    border-right: none;
+    border-bottom: 1px solid var(--medium-gray);
+    padding: 1rem;
+  }
+
+  .form-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .modal-content {
+    width: 95%;
+    padding: 15px;
+  }
+
+  .detail-row {
+    flex-direction: column;
+  }
+
+  .detail-row .label {
+    width: 100%;
+  }
 }

@@ -1,0 +1,100 @@
+extends layout
+
+block additionalStyles
+  link(rel="stylesheet", href="/css/usersStyle.css")
+
+block content
+  .container
+    .header-section
+      h2 User Management
+      button#createUserBtn.btn.primary-btn 
+        i.fas.fa-plus
+        span Create New User
+
+    .search-section
+      input#searchInput(type="text" placeholder="Search users...")
+    
+    .users-list
+      table#usersTable
+        thead
+          tr
+            th Username
+            th Role
+            th Actions
+        tbody#usersTableBody
+          //- User data will be populated here via JavaScript
+    
+    .pagination
+      button#prevPage.btn &laquo; Previous
+      span#pageInfo Page 1 of 1
+      button#nextPage.btn Next &raquo;
+
+block modals
+  //- Create User Modal
+  .modal#createUserModal
+    .modal-content
+      .modal-header
+        h3 Create New User
+        span.close-modal &times;
+      .modal-body
+        form#createUserForm
+          .form-group
+            label(for="username") Username
+            input#username(type="text" name="username" required)
+          
+          .form-group
+            label(for="role") Role
+            select#role(name="role" required)
+              option(value="user") User
+              option(value="mo") Admin (MO)
+          
+          .form-group
+            label(for="password") Password
+            input#password(type="password" name="password" required)
+          
+          .form-group
+            label(for="passwordConfirm") Confirm Password
+            input#passwordConfirm(type="password" name="passwordConfirm" required)
+          
+          .form-actions
+            button.btn.cancel-btn(type="button") Cancel
+            button.btn.primary-btn(type="submit") Create User
+
+  //- Edit User Modal
+  .modal#editUserModal
+    .modal-content
+      .modal-header
+        h3 Edit User
+        span.close-modal &times;
+      .modal-body
+        form#editUserForm
+          input#editUserId(type="hidden" name="id")
+          .form-group
+            label(for="editUsername") Username
+            input#editUsername(type="text" name="username" required)
+          
+          .form-group
+            label(for="editRole") Role
+            select#editRole(name="role" required)
+              option(value="user") User
+              option(value="mo") Admin (MO)
+          
+          .form-actions
+            button.btn.cancel-btn(type="button") Cancel
+            button.btn.primary-btn(type="submit") Update User
+
+  //- Delete Confirmation Modal
+  .modal#deleteConfirmModal
+    .modal-content
+      .modal-header
+        h3 Confirm Delete
+        span.close-modal &times;
+      .modal-body
+        p Are you sure you want to delete this user? This action cannot be undone.
+        input#deleteUserId(type="hidden")
+        .form-actions
+          button.btn.cancel-btn(type="button") Cancel
+          button#confirmDeleteBtn.btn.danger-btn Delete User
+
+block scripts
+  script(src="/js/usersScript.js")

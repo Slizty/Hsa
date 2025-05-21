@@ -10,4 +10,6 @@ router.route('/invoice').get(viewController.getInvoices);
 
 router.route('/receipt').get(viewController.getReceipts);
 
+router.route('/user').get(viewController.getUsers);
+
 module.exports = router;
