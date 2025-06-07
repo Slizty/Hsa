@@ -51,18 +51,15 @@ block modals
             // Contractors will be loaded dynamically
         .form-row
           .form-group
-            label(for="period-type-select") Period Type:
-            select#period-type-select(required="")
-              option(value="weeks") Weeks
-              option(value="days") Days
-              option(value="months") Months
-              option(value="years") Years
+            label(for="start-date-input") Start Date:
+            input#start-date-input(
+              type="date"
+              required=""
+            )
           .form-group
-            label(for="period-count-input") Period Count:
-            input#period-count-input(
-              value="1" 
-              min="1" 
-              type="number"
+            label(for="end-date-input") End Date:
+            input#end-date-input(
+              type="date"
               required=""
             )
         .form-group

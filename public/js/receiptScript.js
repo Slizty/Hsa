@@ -17,6 +17,10 @@ document.addEventListener('DOMContentLoaded', function () {
   const closeDetailBtn = document.getElementById('close-detail-btn');
   const contractorSelect = document.getElementById('contractor-select');
 
+  // Date input elements
+  const startDateInput = document.getElementById('start-date-input');
+  const endDateInput = document.getElementById('end-date-input');
+
   // Event Listeners
   viewAllBtn.addEventListener('click', showAllReceipts);
   newReceiptBtn.addEventListener('click', showNewReceiptModal);
@@ -28,6 +32,10 @@ document.addEventListener('DOMContentLoaded', function () {
   receiptForm.addEventListener('submit', handleReceiptSubmit);
   cancelBtn.addEventListener('click', closeReceiptModal);
   closeDetailBtn.addEventListener('click', closeViewReceiptModal);
+
+  // Date validation event listeners
+  startDateInput.addEventListener('change', validateDateRange);
+  endDateInput.addEventListener('change', validateDateRange);
 
   // Close modal on X click
   closeModalBtns.forEach((btn) => {
@@ -71,8 +79,39 @@ document.addEventListener('DOMContentLoaded', function () {
   function showNewReceiptModal() {
     document.getElementById('modal-title').textContent = 'Create New Receipt';
     receiptForm.reset();
+
+    // Set default dates (current month)
+    const today = new Date();
+    const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
+    const lastDay = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+
+    startDateInput.value = formatDateForInput(firstDay);
+    endDateInput.value = formatDateForInput(lastDay);
+
     receiptModal.style.display = 'block';
     loadContractors();
+  }
+
+  function formatDateForInput(date) {
+    return date.toISOString().split('T')[0];
+  }
+
+  function validateDateRange() {
+    const startDate = new Date(startDateInput.value);
+    const endDate = new Date(endDateInput.value);
+
+    // Clear any previous custom validity
+    startDateInput.setCustomValidity('');
+    endDateInput.setCustomValidity('');
+
+    if (startDateInput.value && endDateInput.value) {
+      if (startDate >= endDate) {
+        endDateInput.setCustomValidity('End date must be after start date');
+        showNotification('End date must be after start date', 'error');
+      } else {
+        endDateInput.setCustomValidity('');
+      }
+    }
   }
 
   function closeReceiptModal() {
@@ -162,7 +201,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!receipts || receipts.length === 0) {
       const tr = document.createElement('tr');
       tr.innerHTML =
-        '<td colspan="7" style="text-align: center;">No receipts found</td>';
+        '<td colspan="6" style="text-align: center;">No receipts found</td>';
       tbody.appendChild(tr);
       return;
     }
@@ -510,15 +549,21 @@ document.addEventListener('DOMContentLoaded', function () {
   function handleReceiptSubmit(e) {
     e.preventDefault();
 
+    // Validate date range before submitting
+    const startDate = new Date(startDateInput.value);
+    const endDate = new Date(endDateInput.value);
+
+    if (startDate >= endDate) {
+      showNotification('End date must be after start date', 'error');
+      return;
+    }
+
     const formData = {
       contractorName: contractorSelect.value,
-      periodType: document.getElementById('period-type-select').value,
-      periodCount: parseInt(
-        document.getElementById('period-count-input').value
-      ),
-      paidAmount: parseFloat(
-        document.getElementById('paid-amount-input').value
-      ),
+      startDate: startDateInput.value,
+      endDate: endDateInput.value,
+      paidAmount:
+        parseFloat(document.getElementById('paid-amount-input').value) || 0,
     };
 
     fetch('/hsa/receipts', {
@@ -553,6 +598,11 @@ document.addEventListener('DOMContentLoaded', function () {
       document.getElementById('paid-amount-update').value
     );
 
+    if (isNaN(paidAmount) || paidAmount < 0) {
+      showNotification('Please enter a valid paid amount', 'error');
+      return;
+    }
+
     fetch(`/hsa/receipts/${receiptId}`, {
       method: 'PATCH',
       headers: {
@@ -570,16 +620,9 @@ document.addEventListener('DOMContentLoaded', function () {
       })
       .then((data) => {
         showNotification('Receipt updated successfully', 'success');
-        // Update the displayed values
-        document.getElementById(
-          'detail-paid'
-        ).textContent = `₹${paidAmount.toFixed(2)}`;
-        const totalAmount = parseFloat(
-          document.getElementById('detail-total').textContent.replace('₹', '')
-        );
-        document.getElementById('detail-outstanding').textContent = `₹${(
-          totalAmount - paidAmount
-        ).toFixed(2)}`;
+
+        // Reload the receipt details to show updated values
+        viewReceiptDetails(receiptId);
 
         // Reload all receipts to reflect changes
         loadAllReceipts();

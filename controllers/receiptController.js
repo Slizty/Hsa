@@ -4,6 +4,7 @@ const Invoice = require('../models/invoiceModel');
 const catchAsync = require('../utils/catchAsync');
 const AppError = require('../utils/appError');
 const factory = require('./factory');
+const ExcelJS = require('exceljs');
 
 // Get all receipts
 exports.getAllReceipts = factory.getAll(Receipt);
@@ -13,9 +14,6 @@ exports.getReceipt = factory.getOne(Receipt);
 
 // Delete receipt
 exports.deleteReceipt = factory.deleteOne(Receipt);
-
-// Update receipt
-exports.updateReceipt = factory.updateOne(Receipt);
 
 // Create a new receipt
 exports.createReceipt = catchAsync(async (req, res, next) => {
@@ -29,11 +27,23 @@ exports.createReceipt = catchAsync(async (req, res, next) => {
     );
   }
 
-  // Create receipt - dates will be calculated automatically
+  // Validate date inputs
+  if (!req.body.startDate || !req.body.endDate) {
+    return next(new AppError('Start date and end date are required', 400));
+  }
+
+  const startDate = new Date(req.body.startDate);
+  const endDate = new Date(req.body.endDate);
+
+  if (startDate >= endDate) {
+    return next(new AppError('End date must be after start date', 400));
+  }
+
+  // Create receipt with manual date range
   const receipt = await Receipt.create({
     contractorName: req.body.contractorName,
-    periodType: req.body.periodType || 'weeks',
-    periodCount: req.body.periodCount || 1,
+    startDate: startDate,
+    endDate: endDate,
     paidAmount: req.body.paidAmount || 0,
   });
 
@@ -50,6 +60,74 @@ exports.createReceipt = catchAsync(async (req, res, next) => {
   res.status(201).json({
     status: 'success',
     data: receipt,
+  });
+});
+
+// Update receipt with dues adjustment
+exports.updateReceipt = catchAsync(async (req, res, next) => {
+  // If updating paid amount, we need to adjust contractor dues
+  if (req.body.paidAmount !== undefined) {
+    // Get the current receipt to find the old paid amount
+    const currentReceipt = await Receipt.findById(req.params.id);
+    if (!currentReceipt) {
+      return next(new AppError('No receipt found with that ID', 404));
+    }
+
+    // Get the contractor
+    const contractor = await Contractor.findOne({
+      name: currentReceipt.contractorName,
+    });
+    if (!contractor) {
+      return next(
+        new AppError(
+          `Contractor "${currentReceipt.contractorName}" not found`,
+          404
+        )
+      );
+    }
+
+    // Calculate the difference in paid amount
+    const oldPaidAmount = currentReceipt.paidAmount;
+    const newPaidAmount = req.body.paidAmount;
+    const paidAmountDifference = newPaidAmount - oldPaidAmount;
+
+    // Adjust contractor dues by the difference
+    contractor.dues -= paidAmountDifference;
+    await contractor.save();
+
+    // Update the receipt
+    const updatedReceipt = await Receipt.findByIdAndUpdate(
+      req.params.id,
+      req.body,
+      {
+        new: true,
+        runValidators: true,
+      }
+    );
+
+    return res.status(200).json({
+      status: 'success',
+      data: updatedReceipt,
+    });
+  }
+
+  // For other updates, use the factory function
+  const updatedReceipt = await Receipt.findByIdAndUpdate(
+    req.params.id,
+    req.body,
+    {
+      new: true,
+      runValidators: true,
+    }
+  );
+
+  if (!updatedReceipt) {
+    return next(new AppError('No receipt found with that ID', 404));
+  }
+
+  res.status(200).json({
+    status: 'success',
+    data: updatedReceipt,
   });
 });
 
@@ -92,8 +170,8 @@ exports.getReceiptSummary = catchAsync(async (req, res, next) => {
   const summary = {
     contractor: receipt.contractorName,
     period: receipt.period,
-    periodType: receipt.periodType,
-    periodCount: receipt.periodCount,
+    startDate: receipt.formattedStartDate,
+    endDate: receipt.formattedEndDate,
     totalInvoices: receipt.invoices.length,
     totalAmount: receipt.totalAmount,
     paidAmount: receipt.paidAmount,
@@ -106,4 +184,181 @@ exports.getReceiptSummary = catchAsync(async (req, res, next) => {
     status: 'success',
     data: summary,
   });
+});
+
+exports.generateExcel = catchAsync(async (req, res, next) => {
+  const { data } = req.body;
+
+  if (!data || !Array.isArray(data)) {
+    return next(new AppError('Invalid data provided', 400));
+  }
+
+  // Create a new workbook and worksheet
+  const workbook = new ExcelJS.Workbook();
+  const worksheet = workbook.addWorksheet('Contractors Report');
+
+  // Add title row
+  worksheet.mergeCells('A1:F1');
+  const titleCell = worksheet.getCell('A1');
+  titleCell.value = 'CONTRACTORS PAYMENT REPORT';
+  titleCell.font = { size: 16, bold: true, color: { argb: '2F5597' } };
+  titleCell.alignment = { vertical: 'middle', horizontal: 'center' };
+  titleCell.fill = {
+    type: 'pattern',
+    pattern: 'solid',
+    fgColor: { argb: 'E8F1FF' },
+  };
+  worksheet.getRow(1).height = 35;
+
+  // Add date row
+  worksheet.mergeCells('A2:F2');
+  const dateCell = worksheet.getCell('A2');
+  dateCell.value = `Generated on: ${new Date().toLocaleDateString()}`;
+  dateCell.font = { size: 10, italic: true };
+  dateCell.alignment = { horizontal: 'center', vertical: 'middle' };
+  worksheet.getRow(2).height = 20;
+
+  // Define column headers and setup
+  const headers = [
+    'Contractor',
+    'Dues ($)',
+    'Receipt ($)',
+    'Paid ($)',
+    'New Dues ($)',
+    'Notes',
+  ];
+
+  // Add headers starting from row 4
+  const headerRow = worksheet.getRow(4);
+  headers.forEach((header, index) => {
+    const cell = headerRow.getCell(index + 1);
+    cell.value = header;
+    cell.font = { bold: true, color: { argb: 'FFFFFF' } };
+    cell.fill = {
+      type: 'pattern',
+      pattern: 'solid',
+      fgColor: { argb: '4472C4' },
+    };
+    cell.alignment = { vertical: 'middle', horizontal: 'center' };
+    cell.border = {
+      top: { style: 'thin', color: { argb: '000000' } },
+      left: { style: 'thin', color: { argb: '000000' } },
+      bottom: { style: 'thin', color: { argb: '000000' } },
+      right: { style: 'thin', color: { argb: '000000' } },
+    };
+  });
+  headerRow.height = 25;
+
+  // Set column widths
+  worksheet.columns = [
+    { width: 25 }, // Contractor
+    { width: 15 }, // Dues
+    { width: 15 }, // Receipt
+    { width: 15 }, // Paid
+    { width: 15 }, // New Dues
+    { width: 30 }, // Notes
+  ];
+
+  // Add data rows starting from row 5
+  let totalDues = 0;
+  let totalReceipts = 0;
+
+  data.forEach((item, index) => {
+    const rowIndex = index + 5;
+    const row = worksheet.getRow(rowIndex);
+
+    // Set values
+    row.getCell(1).value = item.contractor;
+    row.getCell(2).value = item.dues;
+    row.getCell(3).value = item.receipt;
+    row.getCell(5).value = item.paid || '';
+    row.getCell(6).value = item.newDues || '';
+    row.getCell(7).value = item.notes || '';
+
+    // Calculate totals
+    totalDues += item.dues || 0;
+    totalReceipts += item.receipt || 0;
+
+    // Style data rows
+    // Style data rows - only style columns 1-6 instead of using eachCell
+    for (let colNumber = 1; colNumber <= 6; colNumber++) {
+      const cell = row.getCell(colNumber);
+
+      // Borders for all cells
+      cell.border = {
+        top: { style: 'thin', color: { argb: '000000' } },
+        left: { style: 'thin', color: { argb: '000000' } },
+        bottom: { style: 'thin', color: { argb: '000000' } },
+        right: { style: 'thin', color: { argb: '000000' } },
+      };
+
+      // Alternate row colors
+      if (index % 2 === 1) {
+        cell.fill = {
+          type: 'pattern',
+          pattern: 'solid',
+          fgColor: { argb: 'F8F9FA' },
+        };
+      }
+
+      // Format currency columns (2-3)
+      if (colNumber >= 2 && colNumber <= 3) {
+        cell.numFmt = '$#,##0.00';
+        cell.alignment = { horizontal: 'right', vertical: 'middle' };
+      } else {
+        cell.alignment = { vertical: 'middle' };
+      }
+    }
+
+    row.height = 20;
+  });
+
+  // Add totals row
+  const totalsRowIndex = data.length + 6;
+  const totalsRow = worksheet.getRow(totalsRowIndex);
+
+  totalsRow.getCell(1).value = 'TOTALS';
+  totalsRow.getCell(2).value = totalDues;
+  totalsRow.getCell(3).value = totalReceipts;
+
+  // Style totals row
+  totalsRow.eachCell((cell, colNumber) => {
+    cell.font = { bold: true };
+    cell.fill = {
+      type: 'pattern',
+      pattern: 'solid',
+      fgColor: { argb: 'D9E2F3' },
+    };
+    cell.border = {
+      top: { style: 'thick', color: { argb: '000000' } },
+      left: { style: 'thin', color: { argb: '000000' } },
+      bottom: { style: 'thick', color: { argb: '000000' } },
+      right: { style: 'thin', color: { argb: '000000' } },
+    };
+
+    if (colNumber >= 2 && colNumber <= 3) {
+      cell.numFmt = '$#,##0.00';
+      cell.alignment = { horizontal: 'right', vertical: 'middle' };
+    } else {
+      cell.alignment = { vertical: 'middle' };
+    }
+  });
+  totalsRow.height = 25;
+
+  // Generate Excel file buffer
+  const excelBuffer = await workbook.xlsx.writeBuffer();
+
+  // Set response headers
+  res.setHeader(
+    'Content-Type',
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+  );
+  res.setHeader(
+    'Content-Disposition',
+    `attachment; filename=contractors-report-${
+      new Date().toISOString().split('T')[0]
+    }.xlsx`
+  );
+
+  res.send(excelBuffer);
 });

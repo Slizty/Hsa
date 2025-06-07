@@ -5,6 +5,7 @@ block content
     .sidebar
       button#view-all-btn.sidebar-btn.active View All Contractors
       button#add-contractor-btn.sidebar-btn Add New Contractor
+      button#print-btn.primary-btn Print Report
     .content
       // Contractors List View
       #contractors-list.panel.active
@@ -98,5 +99,18 @@ block modals
         button#modal-cancel.secondary-btn Cancel
         button#modal-confirm.primary-btn Confirm
 
+  //Print Modal
+  #print-modal.modal
+    .modal-content.large-modal
+      .modal-header
+        h3 Generate Print Report
+        span#close-print-modal.close-modal ×
+      .modal-body
+        p Select contractors and their receipts to include in the report:
+        #contractors-selection.contractors-selection
+      .modal-footer
+        button#cancel-print-btn.secondary-btn Cancel
+        button#generate-excel-btn.primary-btn Generate Excel
 block scripts
   script(src="/js/contractorScript.js")
+  script(src="/js/printModal.js")

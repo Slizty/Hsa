@@ -22,5 +22,6 @@ router
 router.get('/contractor/:name', receiptController.getReceiptsByContractor);
 router.get('/:id/invoices', receiptController.getReceiptWithInvoices);
 router.get('/:id/summary', receiptController.getReceiptSummary);
+router.post('/generate-excel', receiptController.generateExcel);
 
 module.exports = router;

@@ -424,6 +424,80 @@ button {
   margin-bottom: -1px;
 }
 
+.large-modal .modal-content {
+  width: 80%;
+  max-width: 800px;
+  max-height: 80vh;
+  overflow-y: auto;
+}
+
+.contractors-selection {
+  max-height: 400px;
+  overflow-y: auto;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  padding: 10px;
+}
+
+.contractor-selection-item {
+  margin-bottom: 15px;
+  border-bottom: 1px solid #eee;
+  padding-bottom: 10px;
+}
+
+.contractor-header {
+  margin-bottom: 8px;
+}
+
+.contractor-checkbox {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.contractor-name {
+  flex: 1;
+  margin-left: 8px;
+}
+
+.contractor-dues {
+  color: #666;
+  font-size: 0.9em;
+}
+
+.receipts-list {
+  margin-left: 20px;
+  padding-left: 15px;
+  border-left: 2px solid #e0e0e0;
+}
+
+.receipt-checkbox {
+  display: block;
+  margin: 5px 0;
+  cursor: pointer;
+  font-size: 0.9em;
+}
+
+.receipt-checkbox input {
+  margin-right: 8px;
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+}
+
 /* Responsive navigation */
 @media (max-width: 768px) {
   .nav-tabs {

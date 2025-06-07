@@ -6,21 +6,13 @@ const receiptSchema = new mongoose.Schema({
     required: true,
     ref: 'Contractor',
   },
-  periodType: {
-    type: String,
-    enum: ['days', 'weeks', 'months', 'years'],
-    required: true,
-  },
-  periodCount: {
-    type: Number,
-    default: 1,
-    min: 1,
-  },
   startDate: {
     type: Date,
+    required: true,
   },
   endDate: {
     type: Date,
+    required: true,
   },
   invoices: [
     {
@@ -43,36 +35,12 @@ const receiptSchema = new mongoose.Schema({
   },
 });
 
-// Calculate date range based on period type and count
+// Validate that endDate is after startDate
 receiptSchema.pre('validate', function (next) {
-  try {
-    // Set end date to current date/time
-    this.endDate = new Date();
-
-    // Calculate start date based on period type and count
-    this.startDate = new Date(this.endDate);
-
-    switch (this.periodType) {
-      case 'days':
-        this.startDate.setDate(this.endDate.getDate() - this.periodCount);
-        break;
-      case 'weeks':
-        this.startDate.setDate(this.endDate.getDate() - this.periodCount * 7);
-        break;
-      case 'months':
-        this.startDate.setMonth(this.endDate.getMonth() - this.periodCount);
-        break;
-      case 'years':
-        this.startDate.setFullYear(
-          this.endDate.getFullYear() - this.periodCount
-        );
-        break;
-    }
-
-    next();
-  } catch (error) {
-    next(error);
+  if (this.startDate && this.endDate && this.startDate >= this.endDate) {
+    return next(new Error('End date must be after start date'));
   }
+  next();
 });
 
 // Middleware to fetch invoices and calculate total
@@ -105,8 +73,8 @@ receiptSchema.pre('save', async function (next) {
       0
     );
 
-    // If paidAmount is specified, update contractor's dues
-    if (this.paidAmount > 0) {
+    // Only adjust dues if this is a new document (not an update)
+    if (this.isNew && this.paidAmount > 0) {
       // Subtract paid amount from contractor's dues
       contractor.dues -= this.paidAmount;
       await contractor.save();
