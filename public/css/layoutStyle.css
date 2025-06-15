@@ -390,9 +390,23 @@ button {
 .nav-tabs {
   display: flex;
   list-style: none;
-  border-bottom: 1px solid var(--medium-gray);
-  padding: 0;
   margin: 0;
+  padding: 0;
+  position: relative;
+}
+
+.logout-item {
+  margin-left: auto;
+}
+
+#logoutBtn {
+  color: #ffffff;
+  text-decoration: none;
+  transition: color 0.3s ease;
+}
+
+#logoutBtn:hover {
+  color: var(--dark-green);
 }
 
 .nav-item {
@@ -517,4 +531,18 @@ button {
 
 .user-admin-only {
   display: none; /* Hidden by default, will be shown by JavaScript if user is admin */
+}
+
+.logout-btn {
+  background: none;
+  border: none;
+  color: var(--dark-green);
+  cursor: pointer;
+  font-size: 1rem;
+  padding: 0.5rem 1rem;
+  transition: color 0.3s ease;
+}
+
+.logout-btn:hover {
+  color: #ffffff;
 }

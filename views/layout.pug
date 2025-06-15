@@ -25,6 +25,8 @@ html(lang="en")
             a.nav-link(href="/hsa/receipt" class=currentPage === 'receipts' ? 'active' : '') Receipts
           li.nav-item.user-admin-only
             a.nav-link(href="/hsa/user" class=currentPage === 'users' ? 'active' : '') Users
+          li.nav-item.logout-item
+            a.nav-link#logoutBtn(href="#") Logout
     main
       block content
     
@@ -37,6 +39,25 @@ html(lang="en")
         console.log('Cookie after delay:', cookie);
         }, 2000);
       document.addEventListener('DOMContentLoaded', function() {
+        // Logout functionality
+        document.getElementById('logoutBtn').addEventListener('click', async function(e) {
+          e.preventDefault();
+          try {
+            const response = await fetch('/Hsa/users/logout', {
+              method: 'GET',
+              credentials: 'include'
+            });
+            
+            if (response.ok) {
+              window.location.href = '/Hsa'; // Redirect to login page
+            } else {
+              console.error('Logout failed');
+            }
+          } catch (error) {
+            console.error('Error during logout:', error);
+          }
+        });
+
         // Try to get user role from JWT cookie
         const jwtCookie = document.cookie
           .split(';')
