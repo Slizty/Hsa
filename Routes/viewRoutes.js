@@ -1,8 +1,11 @@
 const express = require('express');
 const viewController = require('../controllers/viewsController');
+const authController = require('../controllers/authController');
 const router = express.Router();
 
 router.route('/').get(viewController.getLogin);
+
+router.use(authController.protectViews);
 
 router.route('/contractor').get(viewController.getContractors);
 

@@ -143,3 +143,35 @@ exports.isAdmin = async (req, res, next) => {
     return res.status(500).send('Internal Server Error');
   }
 };
+
+exports.protectViews = catchAsync(async (req, res, next) => {
+  // 1) Get token from cookie
+  let token;
+  if (req.cookies.jwt && req.cookies.jwt !== 'loggedout') {
+    token = req.cookies.jwt;
+  }
+
+  // 2) If no token, redirect to login
+  if (!token) {
+    return res.redirect('/Hsa');
+  }
+
+  // 3) Verify token
+  try {
+    const decoded = await promisify(jwt.verify)(token, process.env.JWT_SECRET);
+
+    // 4) Check if user still exists
+    const currentUser = await User.findById(decoded.id);
+    if (!currentUser) {
+      return res.redirect('/Hsa');
+    }
+
+    // 5) Grant access
+    req.user = currentUser;
+    res.locals.user = currentUser;
+    next();
+  } catch (error) {
+    // Token invalid, redirect to login
+    return res.redirect('/Hsa');
+  }
+});

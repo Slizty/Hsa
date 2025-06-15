@@ -26,12 +26,40 @@ app.set('views', path.join(__dirname, 'views'));
 app.use(express.json()); // Parse JSON bodies
 app.use(cookieParser());
 
-// Routes
-app.use('/Hsa/contractors', contractorRoutes);
-app.use('/Hsa/users', userRoutes);
-app.use('/Hsa/invoices', invoiceRoutes);
-app.use('/Hsa/receipts', receiptRoutes);
+// Add this function in app.js before your routes
+const apiRouteWrapper = (router) => {
+  return (req, res, next) => {
+    // Block browser requests
+    if (req.headers.accept?.includes('text/html')) {
+      return res.redirect('/Hsa/contractor');
+    }
+    // Pass to actual router
+    router(req, res, next);
+  };
+};
+
+// Then use it like this:
+app.use('/Hsa/contractors', apiRouteWrapper(contractorRoutes));
+app.use('/Hsa/users', apiRouteWrapper(userRoutes));
+app.use('/Hsa/invoices', apiRouteWrapper(invoiceRoutes));
+app.use('/Hsa/receipts', apiRouteWrapper(receiptRoutes));
 app.use('/Hsa', viewroutes);
+
+// CATCH-ALL ROUTE - Using regex
+app.use(/.*/, (req, res, next) => {
+  // Check if this is a browser request asking for HTML
+  const acceptHeader = req.headers.accept;
+
+  if (acceptHeader && acceptHeader.includes('text/html')) {
+    // Browser request to invalid URL or direct API access
+    return res.redirect('/Hsa/contractor');
+  }
+
+  // For non-browser requests (API calls), continue to error handler
+  const err = new Error(`Can't find ${req.originalUrl} on this server!`);
+  err.status = 404;
+  next(err);
+});
 
 // Error handling
 app.use(errorHandler);
