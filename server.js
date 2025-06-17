@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const dotenv = require('dotenv');
 const app = require('./app');
+const createDefaultAdmin = require('./utils/createAdmin');
 
 // Load environment variables from config.env
 dotenv.config({ path: './config.env' });
@@ -16,8 +17,8 @@ db.on('error', (err) => {
 
 db.once('open', () => {
   console.log('Connected to Hsa database');
+  createDefaultAdmin();
 });
-
 // Start server
 const port = 9000;
 app.listen(port, () => {
