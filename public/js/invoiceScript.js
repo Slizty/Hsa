@@ -205,14 +205,14 @@ function openNewInvoiceModal() {
 // Add item to invoice
 function addItemToInvoice() {
   const equipmentName = equipmentSelect.value;
-  const amount = parseInt(amountInput.value);
+  const amount = parseFloat(amountInput.value);
 
   if (!equipmentName) {
     showError('Please select equipment');
     return;
   }
 
-  if (!amount || amount < 1) {
+  if (!amount || amount <= 0) {
     showError('Please enter a valid amount');
     return;
   }

@@ -100,10 +100,13 @@ class PrintModal {
               <input type="checkbox" class="receipt-cb" 
                      data-contractor="${contractor.name}" 
                      data-receipt-id="${receipt._id}"
-                     data-paid-amount="${receipt.paidAmount}">
+                     data-paid-amount="${receipt.paidAmount}"
+                     data-total-amount="${receipt.totalAmount}">
               <span>Receipt ${receipt._id.slice(-6)} - Period: ${
                 receipt.period
-              } - Paid: $${receipt.paidAmount.toFixed(2)}</span>
+              } - Total: $${receipt.totalAmount.toFixed(
+                2
+              )} - Paid: $${receipt.paidAmount.toFixed(2)}</span>
             </label>
           `
             )
@@ -154,6 +157,7 @@ class PrintModal {
         const contractorName = e.target.dataset.contractor;
         const receiptId = e.target.dataset.receiptId;
         const paidAmount = parseFloat(e.target.dataset.paidAmount);
+        const totalAmount = parseFloat(e.target.dataset.totalAmount);
 
         if (this.selectedContractors.has(contractorName)) {
           const contractorData = this.selectedContractors.get(contractorName);
@@ -162,6 +166,7 @@ class PrintModal {
             contractorData.selectedReceipts.push({
               id: receiptId,
               paidAmount: paidAmount,
+              totalAmount: totalAmount,
             });
           } else {
             contractorData.selectedReceipts =
@@ -186,10 +191,9 @@ class PrintModal {
         if (data.selectedReceipts.length === 0) return;
 
         const totalReceiptAmount = data.selectedReceipts.reduce(
-          (sum, receipt) => sum + receipt.paidAmount,
+          (sum, receipt) => sum + receipt.totalAmount,
           0
         );
-        const remaining = data.contractor.dues - totalReceiptAmount;
 
         excelData.push({
           contractor: contractorName,

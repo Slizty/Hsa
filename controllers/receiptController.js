@@ -186,6 +186,14 @@ exports.getReceiptSummary = catchAsync(async (req, res, next) => {
   });
 });
 
+// Function to convert English numbers to Arabic-Indic numerals
+const toArabicNumerals = (num) => {
+  const arabicNumerals = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+  return num
+    .toString()
+    .replace(/[0-9]/g, (match) => arabicNumerals[parseInt(match)]);
+};
+
 exports.generateExcel = catchAsync(async (req, res, next) => {
   const { data } = req.body;
 
@@ -200,7 +208,7 @@ exports.generateExcel = catchAsync(async (req, res, next) => {
   // Add title row
   worksheet.mergeCells('A1:F1');
   const titleCell = worksheet.getCell('A1');
-  titleCell.value = 'CONTRACTORS PAYMENT REPORT';
+  titleCell.value = 'تقرير الالتزامات';
   titleCell.font = { size: 16, bold: true, color: { argb: '2F5597' } };
   titleCell.alignment = { vertical: 'middle', horizontal: 'center' };
   titleCell.fill = {
@@ -213,19 +221,19 @@ exports.generateExcel = catchAsync(async (req, res, next) => {
   // Add date row
   worksheet.mergeCells('A2:F2');
   const dateCell = worksheet.getCell('A2');
-  dateCell.value = `Generated on: ${new Date().toLocaleDateString()}`;
+  dateCell.value = `Generated on: ${new Date().toLocaleDateString('en-GB')}`;
   dateCell.font = { size: 10, italic: true };
   dateCell.alignment = { horizontal: 'center', vertical: 'middle' };
   worksheet.getRow(2).height = 20;
 
   // Define column headers and setup
   const headers = [
-    'Contractor',
-    'Dues ($)',
-    'Receipt ($)',
-    'Paid ($)',
-    'New Dues ($)',
-    'Notes',
+    'المورد/المقاول',
+    'حساب سابق',
+    'حجم العمل الحالي',
+    'الدفعة',
+    'المتبقي',
+    'ملاحظات',
   ];
 
   // Add headers starting from row 4
@@ -269,11 +277,11 @@ exports.generateExcel = catchAsync(async (req, res, next) => {
 
     // Set values
     row.getCell(1).value = item.contractor;
-    row.getCell(2).value = item.dues;
-    row.getCell(3).value = item.receipt;
-    row.getCell(5).value = item.paid || '';
-    row.getCell(6).value = item.newDues || '';
-    row.getCell(7).value = item.notes || '';
+    row.getCell(2).value = toArabicNumerals(item.dues.toFixed(2));
+    row.getCell(3).value = toArabicNumerals(item.receipt.toFixed(2));
+    row.getCell(4).value = item.paid || '';
+    row.getCell(5).value = item.newDues || '';
+    row.getCell(6).value = item.notes || '';
 
     // Calculate totals
     totalDues += item.dues || 0;
@@ -303,7 +311,7 @@ exports.generateExcel = catchAsync(async (req, res, next) => {
 
       // Format currency columns (2-3)
       if (colNumber >= 2 && colNumber <= 3) {
-        cell.numFmt = '$#,##0.00';
+        //cell.numFmt = '#,##0.00';
         cell.alignment = { horizontal: 'right', vertical: 'middle' };
       } else {
         cell.alignment = { vertical: 'middle' };
@@ -317,9 +325,9 @@ exports.generateExcel = catchAsync(async (req, res, next) => {
   const totalsRowIndex = data.length + 6;
   const totalsRow = worksheet.getRow(totalsRowIndex);
 
-  totalsRow.getCell(1).value = 'TOTALS';
-  totalsRow.getCell(2).value = totalDues;
-  totalsRow.getCell(3).value = totalReceipts;
+  totalsRow.getCell(1).value = 'المجموع';
+  totalsRow.getCell(2).value = toArabicNumerals(totalDues.toFixed(2));
+  totalsRow.getCell(3).value = toArabicNumerals(totalReceipts.toFixed(2));
 
   // Style totals row
   totalsRow.eachCell((cell, colNumber) => {
@@ -337,7 +345,7 @@ exports.generateExcel = catchAsync(async (req, res, next) => {
     };
 
     if (colNumber >= 2 && colNumber <= 3) {
-      cell.numFmt = '$#,##0.00';
+      //cell.numFmt = '#,##0.00';
       cell.alignment = { horizontal: 'right', vertical: 'middle' };
     } else {
       cell.alignment = { vertical: 'middle' };
