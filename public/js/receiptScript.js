@@ -80,13 +80,13 @@ document.addEventListener('DOMContentLoaded', function () {
     document.getElementById('modal-title').textContent = 'Create New Receipt';
     receiptForm.reset();
 
-    // Set default dates (current month)
+    // Set default dates (today and one week ago)
     const today = new Date();
-    const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
-    const lastDay = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+    const oneWeekAgo = new Date(today);
+    oneWeekAgo.setDate(today.getDate() - 7);
 
-    startDateInput.value = formatDateForInput(firstDay);
-    endDateInput.value = formatDateForInput(lastDay);
+    startDateInput.value = formatDateForInput(oneWeekAgo);
+    endDateInput.value = formatDateForInput(today);
 
     receiptModal.style.display = 'block';
     loadContractors();

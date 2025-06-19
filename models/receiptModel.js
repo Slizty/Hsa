@@ -54,13 +54,17 @@ receiptSchema.pre('save', async function (next) {
       return next(new Error(`Contractor "${this.contractorName}" not found`));
     }
 
+    // Set end date to end of day (23:59:59.999)
+    const endOfDay = new Date(this.endDate);
+    endOfDay.setHours(23, 59, 59, 999);
+
     // Find all invoices for this contractor within the date range
     const Invoice = mongoose.model('Invoice');
     const invoices = await Invoice.find({
       contractorName: this.contractorName,
       date: {
         $gte: this.startDate,
-        $lte: this.endDate,
+        $lte: endOfDay,
       },
     });
 
