@@ -608,13 +608,54 @@ async function searchContractorInvoices() {
 
 // Show notification
 function showNotification(message, type) {
+  // Create or get notification container
+  let notificationContainer = document.querySelector('.notification-container');
+  if (!notificationContainer) {
+    notificationContainer = document.createElement('div');
+    notificationContainer.className = 'notification-container';
+    document.body.appendChild(notificationContainer);
+  }
+
+  // Create notification
   const notification = document.createElement('div');
   notification.className = `notification ${type}`;
-  notification.textContent = message;
-  document.body.appendChild(notification);
 
+  // Create notification content
+  const notificationContent = document.createElement('div');
+  notificationContent.className = 'notification-content';
+
+  // Add icon based on type
+  const icon = document.createElement('span');
+  icon.className = 'notification-icon';
+  icon.innerHTML = type === 'success' ? '✓' : type === 'error' ? '✕' : 'ℹ';
+
+  // Add message
+  const message_span = document.createElement('span');
+  message_span.className = 'notification-message';
+  message_span.textContent = message;
+
+  // Assemble notification
+  notificationContent.appendChild(icon);
+  notificationContent.appendChild(message_span);
+  notification.appendChild(notificationContent);
+
+  // Add close button
+  const closeBtn = document.createElement('button');
+  closeBtn.className = 'notification-close';
+  closeBtn.innerHTML = '&times;';
+  closeBtn.onclick = () => {
+    notification.classList.add('hiding');
+    setTimeout(() => notification.remove(), 300);
+  };
+  notification.appendChild(closeBtn);
+
+  // Add to container
+  notificationContainer.appendChild(notification);
+
+  // Remove after timeout
   setTimeout(() => {
-    notification.remove();
+    notification.classList.add('hiding');
+    setTimeout(() => notification.remove(), 300);
   }, 3000);
 }
 

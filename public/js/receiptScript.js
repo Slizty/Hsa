@@ -192,11 +192,16 @@ document.addEventListener('DOMContentLoaded', function () {
         return response.json();
       })
       .then((data) => {
+        if (!data || !data.data) {
+          renderReceiptsTable([]);
+          return;
+        }
         renderReceiptsTable(data.data);
       })
       .catch((error) => {
         console.error('Error:', error);
         showNotification('Error loading receipts', 'error');
+        renderReceiptsTable([]); // Render empty table on error
       });
   }
 
@@ -267,7 +272,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
     document.querySelectorAll('.delete-btn').forEach((btn) => {
       btn.addEventListener('click', function () {
-        deleteReceipt();
+        receiptToDelete = this.dataset.id;
+        deleteConfirmationModal.style.display = 'block';
       });
     });
   }
@@ -659,35 +665,45 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   function deleteReceipt() {
-    receiptToDelete = document.getElementById('delete-receipt-btn').dataset.id;
     deleteConfirmationModal.style.display = 'block';
   }
 
   function confirmDelete() {
-    if (!receiptToDelete) return;
+    if (!receiptToDelete) {
+      showNotification('No receipt selected for deletion', 'error');
+      return;
+    }
 
     fetch(`/hsa/receipts/${receiptToDelete}`, {
       method: 'DELETE',
     })
       .then((response) => {
         if (!response.ok) {
-          return response.json().then((data) => {
-            throw new Error(data.message || 'Error deleting receipt');
+          // Try to parse error response as JSON, but handle cases where it's not JSON
+          return response.text().then((text) => {
+            try {
+              const data = JSON.parse(text);
+              throw new Error(data.message || 'Error deleting receipt');
+            } catch (e) {
+              throw new Error('Error deleting receipt');
+            }
           });
         }
-        return response.json();
+        // For successful deletion, don't try to parse response if it's empty
+        return response.text().then((text) => {
+          return text ? JSON.parse(text) : {};
+        });
       })
       .then(() => {
         showNotification('Receipt deleted successfully', 'success');
         deleteConfirmationModal.style.display = 'none';
         closeViewReceiptModal();
         loadAllReceipts();
+        receiptToDelete = null;
       })
       .catch((error) => {
         console.error('Error:', error);
         showNotification(error.message, 'error');
-      })
-      .finally(() => {
         receiptToDelete = null;
       });
   }
