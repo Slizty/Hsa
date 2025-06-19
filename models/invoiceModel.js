@@ -6,6 +6,11 @@ const invoiceSchema = new mongoose.Schema({
     required: true,
     ref: 'Contractor',
   },
+  site: {
+    type: String,
+    required: true,
+    default: ' ',
+  },
   date: {
     type: Date,
     default: Date.now,

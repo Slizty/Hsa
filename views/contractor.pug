@@ -89,6 +89,37 @@ block modals
             )
         .form-action
           button.remove-equipment-btn.danger-btn(type="button") Remove
+
+  // Equipment Edit Modal (new)
+  #equipment-edit-modal.modal
+    .modal-content
+      span.close-modal ×
+      h3 Edit Equipment
+      form#equipment-edit-form.equipment-edit-form
+        input#edit-equipment-index(type="hidden")
+        .form-group
+          label(for="edit-equipment-name") Name:
+          input#edit-equipment-name.equipment-name(
+            required="" 
+            type="text"
+          )
+        .form-group
+          label(for="edit-equipment-type") Type:
+          select#edit-equipment-type.equipment-type(required="")
+            option(value="equipment") Equipment
+            option(value="resource") Resource
+        .form-group.rate-field
+          label#edit-rate-label.rate-label Daily Rate:
+          input#edit-equipment-rate.equipment-rate(
+            required="" 
+            step="0.01" 
+            min="0" 
+            type="number"
+          )
+        .modal-actions
+          button.secondary-btn(type="button")#cancel-equipment-edit Cancel
+          button.primary-btn(type="submit") Save Changes
+
   // Modal Dialog
   #modal.modal
     .modal-content

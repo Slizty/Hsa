@@ -201,8 +201,8 @@ function displayInvoices(invoices) {
     const statusClass = `status-pill status-${invoice.status}`;
 
     row.innerHTML = `
-            <td>${invoice._id}</td>
             <td>${invoice.contractorName}</td>
+            <td>${invoice.site || 'Not specified'}</td>
             <td>${formattedDate}</td>
             <td>${invoice.totalAmount.toFixed(2)}</td>
             <td><span class="${statusClass}">${invoice.status}</span></td>
@@ -226,6 +226,7 @@ function displayInvoices(invoices) {
 function openNewInvoiceModal() {
   // Reset form
   invoiceForm.reset();
+  document.getElementById('site-input').value = '';
   itemsList.innerHTML = '';
   invoiceItems = [];
   currentTotalAmount = 0;
@@ -338,37 +339,34 @@ async function saveInvoice(e) {
   e.preventDefault();
 
   const contractorName = contractorSelect.value;
+  const site = document.getElementById('site-input').value;
 
   if (!contractorName) {
     showNotification('Please select a contractor', 'error');
     return;
   }
 
+  if (!site) {
+    showNotification('Please enter a site location', 'error');
+    return;
+  }
+
   if (invoiceItems.length === 0) {
-    showNotification('Please add at least one item to the invoice', 'error');
+    showNotification('Please add at least one item', 'error');
     return;
   }
 
   try {
-    const invoiceData = {
-      contractorName: contractorName,
-      items: invoiceItems.map((item) => ({
-        equipmentName: item.equipmentName,
-        amount: item.amount,
-      })),
-    };
-
-    const url = currentInvoice
-      ? `/Hsa/invoices/${currentInvoice._id}`
-      : '/Hsa/invoices';
-    const method = currentInvoice ? 'PATCH' : 'POST';
-
-    const response = await fetch(url, {
-      method: method,
+    const response = await fetch('/Hsa/invoices', {
+      method: 'POST',
       headers: {
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify(invoiceData),
+      body: JSON.stringify({
+        contractorName,
+        site,
+        items: invoiceItems,
+      }),
     });
 
     if (!response.ok) {
@@ -381,12 +379,7 @@ async function saveInvoice(e) {
     await loadInvoices();
 
     // Show success message
-    showNotification(
-      currentInvoice
-        ? 'Invoice updated successfully'
-        : 'Invoice created successfully',
-      'success'
-    );
+    showNotification('Invoice created successfully', 'success');
   } catch (error) {
     console.error('Error saving invoice:', error);
     showNotification(error.message, 'error');
@@ -403,31 +396,19 @@ async function openViewInvoiceModal(invoiceId) {
     const invoice = data.data;
     currentInvoice = invoice;
 
-    // Populate invoice details
+    // Update modal content
     document.getElementById('detail-id').textContent = invoice._id;
     document.getElementById('detail-contractor').textContent =
       invoice.contractorName;
-
-    // Format date
-    const date = new Date(invoice.date);
-    const formattedDate = `${date.getDate().toString().padStart(2, '0')}/${(
-      date.getMonth() + 1
-    )
-      .toString()
-      .padStart(2, '0')}/${date.getFullYear()}`;
-    document.getElementById('detail-date').textContent = formattedDate;
-
-    // Status with styling
-    const statusSpan = document.getElementById('detail-status');
-    statusSpan.textContent = invoice.status;
-    statusSpan.className = `status-pill status-${invoice.status}`;
-
-    // Total amount
-    document.getElementById('detail-total').textContent =
-      invoice.totalAmount.toFixed(2);
-
-    // Set status dropdown value
-    document.getElementById('status-select').value = invoice.status;
+    document.getElementById('detail-site').textContent =
+      invoice.site || 'Not specified';
+    document.getElementById('detail-date').textContent = formatDate(
+      invoice.date
+    );
+    document.getElementById('detail-status').textContent = invoice.status;
+    document.getElementById('detail-total').textContent = formatCurrency(
+      invoice.totalAmount
+    );
 
     // Populate items table
     const itemsBody = document.getElementById('detail-items-body');
@@ -518,28 +499,45 @@ function deleteInvoice() {
 }
 
 async function confirmDelete() {
-  if (!currentInvoice) return;
-
   try {
-    const response = await fetch(`/Hsa/invoices/${currentInvoice._id}`, {
+    const subtractDues = document.getElementById('subtract-dues').checked;
+
+    // First, get the invoice details to know the amount and contractor
+    const response = await fetch(`/Hsa/invoices/${currentInvoice._id}`);
+    if (!response.ok) throw new Error('Failed to fetch invoice details');
+
+    const data = await response.json();
+    const invoice = data.data;
+
+    // Delete the invoice
+    const deleteResponse = await fetch(`/Hsa/invoices/${currentInvoice._id}`, {
       method: 'DELETE',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        subtractDues,
+        contractorName: invoice.contractorName,
+        amount: invoice.totalAmount,
+      }),
     });
 
-    if (!response.ok) {
-      const errorData = await response.json();
-      throw new Error(errorData.message || 'Failed to delete invoice');
+    if (!deleteResponse.ok) {
+      throw new Error('Failed to delete invoice');
     }
 
-    // Close modals and refresh invoices
+    // Close modals and refresh
     deleteConfirmationModal.style.display = 'none';
-    closeDetailModal();
-    await loadInvoices();
+    viewInvoiceModal.style.display = 'none';
 
     // Show success message
     showNotification('Invoice deleted successfully', 'success');
+
+    // Refresh the invoices list
+    await loadInvoices();
   } catch (error) {
     console.error('Error deleting invoice:', error);
-    showNotification(error.message, 'error');
+    showNotification('Failed to delete invoice: ' + error.message, 'error');
   }
 }
 

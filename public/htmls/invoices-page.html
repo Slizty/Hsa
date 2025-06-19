@@ -44,6 +44,7 @@
                 <tr>
                   <th>Invoice ID</th>
                   <th>Contractor</th>
+                  <th>Site</th>
                   <th>Date</th>
                   <th>Total Amount</th>
                   <th>Status</th>
@@ -70,6 +71,16 @@
                   <option value="">Select a contractor</option>
                   <!-- Contractors will be loaded dynamically -->
                 </select>
+              </div>
+
+              <div class="form-group">
+                <label for="site-input">Site:</label>
+                <input
+                  type="text"
+                  id="site-input"
+                  placeholder="Enter site location"
+                  required
+                />
               </div>
 
               <div id="items-container">
@@ -127,6 +138,10 @@
               <div class="detail-row">
                 <span class="label">Contractor:</span>
                 <span id="detail-contractor"></span>
+              </div>
+              <div class="detail-row">
+                <span class="label">Site:</span>
+                <span id="detail-site"></span>
               </div>
               <div class="detail-row">
                 <span class="label">Date:</span>

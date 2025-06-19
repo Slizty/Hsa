@@ -103,7 +103,6 @@ html(lang="en")
 
       setTimeout(() => {
         const cookie = document.cookie;
-        console.log('Cookie after delay:', cookie);
       }, 2000);
       document.addEventListener('DOMContentLoaded', function() {
         // Logout functionality
@@ -130,7 +129,6 @@ html(lang="en")
           .split(';')
           .map(cookie => cookie.trim())
           .find(cookie => cookie.startsWith('jwt='));
-        console.log(document.cookie)
 
         let userRole = '';
         

@@ -271,6 +271,7 @@ button {
   gap: 1rem;
 }
 
+/* Equipment table styles */
 .equipment-table {
   width: 100%;
   border-collapse: collapse;
@@ -279,40 +280,62 @@ button {
 
 .equipment-table-row {
   display: grid;
-  grid-template-columns: 2fr 1fr 1fr;
-  padding: 0.75rem;
+  grid-template-columns: 2fr 1fr 1fr auto;
+  align-items: center;
+  padding: 0.75rem 1rem;
   border-bottom: 1px solid var(--medium-gray);
+  gap: 1rem;
 }
 
 .equipment-table-header {
-  font-weight: bold;
+  font-weight: 600;
   background-color: var(--light-green);
+  border-radius: 4px 4px 0 0;
+}
+
+.equipment-table-row:last-child {
+  border-bottom: none;
 }
 
 .equipment-edit-btn {
-  background: none;
-  border: none;
+  padding: 0.5rem 1rem;
+  background-color: var(--white);
   color: var(--dark-green);
+  border: 1px solid var(--dark-green);
+  border-radius: 4px;
   cursor: pointer;
-  font-size: 1rem;
+  font-size: 0.9rem;
+  transition: all 0.2s;
+  white-space: nowrap;
 }
 
 .equipment-edit-btn:hover {
-  color: var(--medium-green);
-  text-decoration: underline;
+  background-color: var(--light-green);
 }
 
 /* Modal styles */
 .modal {
   display: none;
   position: fixed;
-  z-index: 1000;
-  left: 0;
   top: 0;
+  left: 0;
   width: 100%;
   height: 100%;
-  background-color: rgba(0, 0, 0, 0.6);
-  overflow: hidden;
+  background-color: rgba(0, 0, 0, 0.5);
+  z-index: 1000;
+  animation: fadeIn 0.2s ease-in-out;
+}
+
+.modal-content {
+  position: relative;
+  background-color: var(--white);
+  margin: 10vh auto;
+  padding: 2rem;
+  border-radius: 8px;
+  width: 90%;
+  max-width: 500px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  animation: slideIn 0.3s ease-out;
 }
 
 .modal.large-modal {
@@ -828,4 +851,70 @@ button {
 
 .hidden {
   display: none !important;
+}
+
+/* Equipment Edit Modal Specific Styles */
+#equipment-edit-modal .modal-content {
+  max-width: 450px;
+}
+
+#equipment-edit-modal h3 {
+  color: var(--dark-green);
+  margin-bottom: 1.5rem;
+  font-size: 1.5rem;
+}
+
+#equipment-edit-modal .form-group {
+  margin-bottom: 1.5rem;
+}
+
+#equipment-edit-modal label {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-weight: 500;
+  color: var(--dark-gray);
+}
+
+#equipment-edit-modal input,
+#equipment-edit-modal select {
+  width: 100%;
+  padding: 0.75rem;
+  border: 1px solid var(--medium-gray);
+  border-radius: 4px;
+  font-size: 1rem;
+  transition: border-color 0.2s;
+}
+
+#equipment-edit-modal input:focus,
+#equipment-edit-modal select:focus {
+  outline: none;
+  border-color: var(--dark-green);
+  box-shadow: 0 0 0 2px rgba(0, 100, 0, 0.1);
+}
+
+#equipment-edit-modal .modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 1rem;
+  margin-top: 2rem;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slideIn {
+  from {
+    transform: translateY(-20px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
 }

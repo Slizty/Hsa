@@ -51,6 +51,18 @@ document.addEventListener('DOMContentLoaded', function () {
     'cancel-delete-equipment-btn'
   );
 
+  // Add new DOM elements for equipment edit modal
+  const equipmentEditModal = document.getElementById('equipment-edit-modal');
+  const equipmentEditForm = document.getElementById('equipment-edit-form');
+  const editEquipmentName = document.getElementById('edit-equipment-name');
+  const editEquipmentType = document.getElementById('edit-equipment-type');
+  const editEquipmentRate = document.getElementById('edit-equipment-rate');
+  const editRateLabel = document.getElementById('edit-rate-label');
+  const editEquipmentIndex = document.getElementById('edit-equipment-index');
+  const cancelEquipmentEditBtn = document.getElementById(
+    'cancel-equipment-edit'
+  );
+
   // Global Variables
   let currentContractor = null;
   let equipmentToDelete = null;
@@ -78,6 +90,13 @@ document.addEventListener('DOMContentLoaded', function () {
     deleteEquipmentConfirmationModal.style.display = 'none';
   });
 
+  // Add event listeners for equipment edit modal
+  equipmentEditForm.addEventListener('submit', handleEquipmentEditSubmit);
+  document
+    .querySelector('#equipment-edit-modal .close-modal')
+    .addEventListener('click', closeEquipmentEditModal);
+  cancelEquipmentEditBtn.addEventListener('click', closeEquipmentEditModal);
+
   // Close modals on X click or outside click
   document.querySelectorAll('.close').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -89,13 +108,14 @@ document.addEventListener('DOMContentLoaded', function () {
   });
 
   window.addEventListener('click', (e) => {
-    if (e.target === contractorModal) contractorModal.style.display = 'none';
+    if (e.target === modal) modal.style.display = 'none';
     if (e.target === viewContractorModal)
       viewContractorModal.style.display = 'none';
     if (e.target === deleteConfirmationModal)
       deleteConfirmationModal.style.display = 'none';
     if (e.target === deleteEquipmentConfirmationModal)
       deleteEquipmentConfirmationModal.style.display = 'none';
+    if (e.target === equipmentEditModal) closeEquipmentEditModal();
   });
 
   // Functions
@@ -259,86 +279,76 @@ document.addEventListener('DOMContentLoaded', function () {
    * Show equipment edit modal for updating a specific equipment item
    */
   function showEquipmentEditModal(contractorId, equipmentIndex, equipment) {
-    modalTitle.textContent = `Edit ${equipment.name}`;
+    editEquipmentIndex.value = equipmentIndex;
+    editEquipmentName.value = equipment.name;
+    editEquipmentType.value = equipment.type;
 
-    const formHtml = `
-            <div class="equipment-edit-form">
-                <div class="form-group">
-                    <label for="modal-equipment-name">Name:</label>
-                    <input type="text" id="modal-equipment-name" value="${
-                      equipment.name
-                    }" required>
-                </div>
-                <div class="form-group">
-                    <label for="modal-equipment-type">Type:</label>
-                    <select id="modal-equipment-type" disabled>
-                        <option value="equipment" ${
-                          equipment.type === 'equipment' ? 'selected' : ''
-                        }>Equipment</option>
-                        <option value="resource" ${
-                          equipment.type === 'resource' ? 'selected' : ''
-                        }>Resource</option>
-                    </select>
-                    <small>Type cannot be changed after creation</small>
-                </div>
-                <div class="form-group">
-                    <label for="modal-equipment-rate">${
-                      equipment.type === 'equipment' ? 'Daily Rate' : 'Price'
-                    }:</label>
-                    <input type="number" id="modal-equipment-rate" value="${
-                      equipment.type === 'equipment'
-                        ? equipment.daily || 0
-                        : equipment.price || 0
-                    }" min="0" step="0.01" required>
-                </div>
-            </div>
-        `;
+    // Update rate label and value based on type
+    if (equipment.type === 'equipment') {
+      editRateLabel.textContent = 'Daily Rate:';
+      editEquipmentRate.value = equipment.daily || 0;
+    } else {
+      editRateLabel.textContent = 'Price:';
+      editEquipmentRate.value = equipment.price || 0;
+    }
 
-    modalMessage.innerHTML = formHtml;
+    // Show modal
+    equipmentEditModal.style.display = 'block';
+  }
 
-    // Set up the confirm action for equipment update
-    modalConfirmBtn.onclick = async () => {
-      const nameInput = document.getElementById('modal-equipment-name');
-      const rateInput = document.getElementById('modal-equipment-rate');
+  function closeEquipmentEditModal() {
+    equipmentEditModal.style.display = 'none';
+  }
 
-      const updateData = {
-        name: nameInput.value,
-      };
+  async function handleEquipmentEditSubmit(e) {
+    e.preventDefault();
 
-      // Add the appropriate rate field based on equipment type
-      if (equipment.type === 'equipment') {
-        updateData.daily = parseFloat(rateInput.value);
-      } else {
-        updateData.price = parseFloat(rateInput.value);
-      }
+    if (!currentContractor) return;
 
-      try {
-        const response = await fetch(
-          `${API_BASE_URL}/contractors/${contractorId}/equipment/${equipmentIndex}`,
-          {
-            method: 'PATCH',
-            headers: {
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify(updateData),
-          }
-        );
-
-        if (!response.ok) throw new Error('Failed to update equipment');
-
-        const data = await response.json();
-        currentContractor = data.data.contractor;
-        displayContractorDetails(currentContractor);
-        closeModal();
-        showMessage('Equipment updated successfully!', 'success');
-      } catch (error) {
-        console.error('Error updating equipment:', error);
-        showMessage('Failed to update equipment. Please try again.');
-      }
+    const equipmentIndex = parseInt(editEquipmentIndex.value);
+    const updatedEquipment = {
+      name: editEquipmentName.value,
+      type: editEquipmentType.value,
+      [editEquipmentType.value === 'equipment' ? 'daily' : 'price']: parseFloat(
+        editEquipmentRate.value
+      ),
     };
 
-    openModal();
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/contractors/${currentContractor._id}/equipment/${equipmentIndex}`,
+        {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ equipment: updatedEquipment }),
+        }
+      );
+
+      if (!response.ok) throw new Error('Failed to update equipment');
+
+      // Update the current contractor's equipment
+      currentContractor.equipment[equipmentIndex] = updatedEquipment;
+
+      // Refresh the display
+      displayContractorDetails(currentContractor);
+
+      // Close modal
+      closeEquipmentEditModal();
+
+      showMessage('Equipment updated successfully', 'success');
+    } catch (error) {
+      console.error('Error updating equipment:', error);
+      showMessage('Failed to update equipment. Please try again.');
+    }
   }
+
+  // Update editEquipmentType change handler
+  editEquipmentType.addEventListener('change', function () {
+    editRateLabel.textContent =
+      this.value === 'equipment' ? 'Daily Rate:' : 'Price:';
+  });
 
   /**
    * Show a modal for contractor deletion confirmation

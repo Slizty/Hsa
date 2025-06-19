@@ -8,11 +8,39 @@ const factory = require('./factory');
 exports.getAllInvoices = factory.getAll(Invoice);
 exports.getInvoice = factory.getOne(Invoice);
 exports.updateInvoice = factory.updateOne(Invoice);
-exports.deleteInvoice = factory.deleteOne(Invoice);
+exports.deleteInvoice = catchAsync(async (req, res, next) => {
+  const { subtractDues, contractorName, amount } = req.body;
+
+  // First delete the invoice
+  const invoice = await Invoice.findByIdAndDelete(req.params.id);
+
+  if (!invoice) {
+    return next(new AppError('No invoice found with that ID', 404));
+  }
+
+  // If subtractDues is true, update contractor's dues
+  if (subtractDues) {
+    const contractor = await Contractor.findOne({ name: contractorName });
+    if (!contractor) {
+      return next(
+        new AppError(`Contractor "${contractorName}" not found`, 404)
+      );
+    }
+
+    // Subtract the amount from contractor's dues
+    contractor.dues -= amount;
+    await contractor.save();
+  }
+
+  res.status(204).json({
+    status: 'success',
+    data: null,
+  });
+});
 
 // Custom createInvoice function to handle the relationship with Contractor
 exports.createInvoice = catchAsync(async (req, res, next) => {
-  const { contractorName, items } = req.body;
+  const { contractorName, items, site } = req.body;
 
   // Check if contractor exists
   const contractor = await Contractor.findOne({ name: contractorName });
@@ -21,7 +49,7 @@ exports.createInvoice = catchAsync(async (req, res, next) => {
   }
 
   // Create new invoice
-  const invoice = new Invoice({ contractorName });
+  const invoice = new Invoice({ contractorName, site });
 
   // Add each item to the invoice
   if (items && Array.isArray(items)) {

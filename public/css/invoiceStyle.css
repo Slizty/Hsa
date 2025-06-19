@@ -190,12 +190,68 @@ button {
 .table-container {
   overflow-x: auto;
   margin-bottom: 20px;
+  width: 100%;
 }
 
 table {
   width: 100%;
   border-collapse: collapse;
   margin-bottom: 20px;
+  table-layout: fixed;
+  min-width: 800px; /* Ensures minimum width before scrolling */
+}
+
+/* Empty state message styling */
+#invoices-body tr td[colspan] {
+  text-align: center;
+  padding: 2rem;
+  font-size: 1.1rem;
+  color: var(--dark-gray);
+}
+
+/* Column width specifications */
+#invoices-table th,
+#invoices-table td {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Specific column widths */
+#invoices-table th:nth-child(1),
+#invoices-table td:nth-child(1) {
+  width: 200px; /* Contractor column - fixed width */
+  min-width: 200px;
+}
+
+#invoices-table th:nth-child(2),
+#invoices-table td:nth-child(2) {
+  width: 220px; /* Site column - can grow */
+  min-width: 220px;
+}
+
+#invoices-table th:nth-child(3),
+#invoices-table td:nth-child(3) {
+  width: 100px; /* Date column */
+  min-width: 100px;
+}
+
+#invoices-table th:nth-child(4),
+#invoices-table td:nth-child(4) {
+  width: 120px; /* Total Amount column */
+  min-width: 120px;
+}
+
+#invoices-table th:nth-child(5),
+#invoices-table td:nth-child(5) {
+  width: 100px; /* Status column */
+  min-width: 100px;
+}
+
+#invoices-table th:nth-child(6),
+#invoices-table td:nth-child(6) {
+  width: 100px; /* Actions column */
+  min-width: 100px;
 }
 
 th {
@@ -209,6 +265,26 @@ th {
 td {
   padding: 10px 12px;
   border-bottom: 1px solid var(--medium-gray);
+}
+
+/* Add tooltip on hover for truncated content */
+#invoices-table td {
+  position: relative;
+}
+
+/* Apply hover expansion to all columns except the Actions column */
+#invoices-table td:not(:nth-child(6)):hover {
+  overflow: visible;
+  white-space: normal;
+  word-break: break-word;
+  z-index: 1;
+}
+
+/* Keep Actions column fixed */
+#invoices-table td:nth-child(6) {
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
 }
 
 tbody tr:hover {
