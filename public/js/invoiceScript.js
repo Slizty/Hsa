@@ -544,6 +544,38 @@ async function confirmDelete() {
 // Remove an item from an existing invoice
 function removeInvoiceItem(invoiceId, itemId) {
   itemToDelete = { invoiceId, itemId };
+  // Update the delete item confirmation modal to include the checkbox
+  const modalContent = document.querySelector(
+    '#delete-item-confirmation-modal .modal-content'
+  );
+
+  // Add checkbox for subtracting dues if not already present
+  if (!document.getElementById('subtract-item-dues')) {
+    const checkboxDiv = document.createElement('div');
+    checkboxDiv.className = 'checkbox-container';
+    checkboxDiv.innerHTML = `
+      <input type="checkbox" id="subtract-item-dues" checked>
+      <label for="subtract-item-dues">Subtract amount from contractor dues</label>
+    `;
+
+    // Find the buttons container or create one if it doesn't exist
+    let buttonsContainer = modalContent.querySelector('.buttons-container');
+    if (!buttonsContainer) {
+      buttonsContainer = document.createElement('div');
+      buttonsContainer.className = 'buttons-container';
+      modalContent.appendChild(buttonsContainer);
+
+      // Move the existing buttons to the container
+      const confirmBtn = document.getElementById('confirm-delete-item-btn');
+      const cancelBtn = document.getElementById('cancel-delete-item-btn');
+      if (confirmBtn) buttonsContainer.appendChild(confirmBtn);
+      if (cancelBtn) buttonsContainer.appendChild(cancelBtn);
+    }
+
+    // Insert the checkbox before the buttons container
+    modalContent.insertBefore(checkboxDiv, buttonsContainer);
+  }
+
   deleteItemConfirmationModal.style.display = 'block';
 }
 
@@ -551,15 +583,36 @@ async function confirmDeleteItem() {
   if (!itemToDelete) return;
 
   try {
-    const response = await fetch(
+    const subtractDues = document.getElementById('subtract-item-dues').checked;
+
+    // First, get the invoice details to know the item amount and contractor
+    const response = await fetch(`/Hsa/invoices/${itemToDelete.invoiceId}`);
+    if (!response.ok) throw new Error('Failed to fetch invoice details');
+
+    const data = await response.json();
+    const invoice = data.data;
+    const item = invoice.items.find((item) => item._id === itemToDelete.itemId);
+
+    if (!item) throw new Error('Item not found in invoice');
+
+    // Delete the item
+    const deleteResponse = await fetch(
       `/Hsa/invoices/${itemToDelete.invoiceId}/items/${itemToDelete.itemId}`,
       {
         method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          subtractDues,
+          contractorName: invoice.contractorName,
+          amount: item.totalPrice,
+        }),
       }
     );
 
-    if (!response.ok) {
-      const errorData = await response.json();
+    if (!deleteResponse.ok) {
+      const errorData = await deleteResponse.json();
       throw new Error(errorData.message || 'Failed to remove item');
     }
 

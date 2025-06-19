@@ -104,6 +104,7 @@ exports.addInvoiceItem = catchAsync(async (req, res, next) => {
 // Remove an item from an existing invoice
 exports.removeInvoiceItem = catchAsync(async (req, res, next) => {
   const { itemId } = req.params;
+  const { subtractDues, contractorName, amount } = req.body;
 
   const invoice = await Invoice.findById(req.params.id);
   if (!invoice) {
@@ -129,6 +130,20 @@ exports.removeInvoiceItem = catchAsync(async (req, res, next) => {
     (total, item) => total + item.totalPrice,
     0
   );
+
+  // If subtractDues is true, update contractor's dues
+  if (subtractDues) {
+    const contractor = await Contractor.findOne({ name: contractorName });
+    if (!contractor) {
+      return next(
+        new AppError(`Contractor "${contractorName}" not found`, 404)
+      );
+    }
+
+    // Subtract the amount from contractor's dues
+    contractor.dues -= amount;
+    await contractor.save();
+  }
 
   await invoice.save();
 
