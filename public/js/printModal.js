@@ -15,26 +15,22 @@ class PrintModal {
     try {
       // Load contractors and receipts
       const [contractorsRes, receiptsRes] = await Promise.all([
-        fetch('/Hsa/contractors'),
-        fetch('/Hsa/receipts'),
+        fetch('/hsa/contractors'),
+        fetch('/hsa/receipts'),
       ]);
 
-      console.log('Contractors response status:', contractorsRes.status);
-      console.log('Receipts response status:', receiptsRes.status);
+      if (!contractorsRes.ok || !receiptsRes.ok) {
+        throw new Error('Failed to load data');
+      }
 
       const contractorsData = await contractorsRes.json();
       const receiptsData = await receiptsRes.json();
 
-      console.log('Contractors raw response:', contractorsData);
-      console.log('Receipts raw response:', receiptsData);
-
       this.allContractors = contractorsData.data || [];
       this.allReceipts = receiptsData.data || [];
-      console.log('Processed contractors:', this.allContractors);
-      console.log('Processed receipts:', this.allReceipts);
     } catch (error) {
       console.error('Error loading data:', error);
-      alert('Error loading data for print modal');
+      showNotification('Error loading data for print modal', 'error');
     }
   }
 
@@ -57,13 +53,49 @@ class PrintModal {
   }
 
   openModal() {
+    const modal = document.getElementById('print-modal');
+    modal.style.display = 'block';
+    document.body.style.overflow = 'hidden'; // Prevent background scrolling
     this.renderContractorsList();
-    document.getElementById('print-modal').style.display = 'block';
+    this.updateSummary();
   }
 
   closeModal() {
-    document.getElementById('print-modal').style.display = 'none';
+    const modal = document.getElementById('print-modal');
+    modal.style.display = 'none';
+    document.body.style.overflow = ''; // Restore background scrolling
     this.selectedContractors.clear();
+    this.updateSummary();
+  }
+
+  updateSummary() {
+    const summary = {
+      contractors: 0,
+      receipts: 0,
+      totalAmount: 0,
+    };
+
+    this.selectedContractors.forEach((data) => {
+      if (data.selectedReceipts.length > 0) {
+        summary.contractors++;
+        summary.receipts += data.selectedReceipts.length;
+        summary.totalAmount += data.selectedReceipts.reduce(
+          (sum, receipt) => sum + receipt.totalAmount,
+          0
+        );
+      }
+    });
+
+    document.getElementById('total-contractors-selected').textContent =
+      summary.contractors;
+    document.getElementById('total-receipts-selected').textContent =
+      summary.receipts;
+    document.getElementById(
+      'total-amount-selected'
+    ).textContent = `₹${summary.totalAmount.toFixed(2)}`;
+
+    const summaryElement = document.getElementById('print-summary');
+    summaryElement.classList.toggle('hidden', summary.contractors === 0);
   }
 
   renderContractorsList() {
@@ -85,7 +117,7 @@ class PrintModal {
               contractor.name
             }">
             <span class="contractor-name">${contractor.name}</span>
-            <span class="contractor-dues">Dues: $${contractor.dues.toFixed(
+            <span class="contractor-dues">Dues: ₹${contractor.dues.toFixed(
               2
             )}</span>
           </label>
@@ -93,24 +125,28 @@ class PrintModal {
         <div class="receipts-list" id="receipts-${
           contractor.name
         }" style="display: none;">
-          ${contractorReceipts
-            .map(
-              (receipt) => `
-            <label class="receipt-checkbox">
-              <input type="checkbox" class="receipt-cb" 
-                     data-contractor="${contractor.name}" 
-                     data-receipt-id="${receipt._id}"
-                     data-paid-amount="${receipt.paidAmount}"
-                     data-total-amount="${receipt.totalAmount}">
-              <span>Receipt ${receipt._id.slice(-6)} - Period: ${
-                receipt.period
-              } - Total: $${receipt.totalAmount.toFixed(
-                2
-              )} - Paid: $${receipt.paidAmount.toFixed(2)}</span>
-            </label>
-          `
-            )
-            .join('')}
+          ${
+            contractorReceipts.length > 0
+              ? contractorReceipts
+                  .map(
+                    (receipt) => `
+                <label class="receipt-checkbox">
+                  <input type="checkbox" class="receipt-cb" 
+                         data-contractor="${contractor.name}" 
+                         data-receipt-id="${receipt._id}"
+                         data-paid-amount="${receipt.paidAmount}"
+                         data-total-amount="${receipt.totalAmount}">
+                  <span>Receipt ${receipt._id.slice(-6)} - Period: ${
+                      receipt.period
+                    } - Total: ₹${receipt.totalAmount.toFixed(
+                      2
+                    )} - Paid: ₹${receipt.paidAmount.toFixed(2)}</span>
+                </label>
+              `
+                  )
+                  .join('')
+              : '<p class="no-receipts">No receipts available</p>'
+          }
         </div>
       `;
 
@@ -148,6 +184,8 @@ class PrintModal {
             )
             .forEach((rcb) => (rcb.checked = false));
         }
+
+        this.updateSummary();
       });
     });
 
@@ -172,6 +210,8 @@ class PrintModal {
             contractorData.selectedReceipts =
               contractorData.selectedReceipts.filter((r) => r.id !== receiptId);
           }
+
+          this.updateSummary();
         }
       });
     });
@@ -179,11 +219,30 @@ class PrintModal {
 
   async generateExcel() {
     if (this.selectedContractors.size === 0) {
-      alert('Please select at least one contractor and receipt');
+      showNotification(
+        'Please select at least one contractor and receipt',
+        'warning'
+      );
+      return;
+    }
+
+    const hasReceipts = Array.from(this.selectedContractors.values()).some(
+      (data) => data.selectedReceipts.length > 0
+    );
+
+    if (!hasReceipts) {
+      showNotification('Please select at least one receipt', 'warning');
       return;
     }
 
     try {
+      // Show loading state
+      const generateBtn = document.getElementById('generate-excel-btn');
+      const originalText = generateBtn.innerHTML;
+      generateBtn.innerHTML =
+        '<i class="fas fa-spinner fa-spin"></i> Generating...';
+      generateBtn.disabled = true;
+
       // Prepare data for Excel generation
       const excelData = [];
 
@@ -214,27 +273,35 @@ class PrintModal {
         body: JSON.stringify({ data: excelData }),
       });
 
-      if (response.ok) {
-        const blob = await response.blob();
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `contractors-report-${
-          new Date().toISOString().split('T')[0]
-        }.xlsx`;
-        document.body.appendChild(a);
-        a.click();
-        window.URL.revokeObjectURL(url);
-        document.body.removeChild(a);
-
-        this.closeModal();
-        alert('Excel file generated successfully!');
-      } else {
+      if (!response.ok) {
         throw new Error('Failed to generate Excel file');
       }
+
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `contractors-report-${
+        new Date().toISOString().split('T')[0]
+      }.xlsx`;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+
+      showNotification('Excel file generated successfully!', 'success');
+
+      // Reset button state
+      generateBtn.innerHTML = originalText;
+      generateBtn.disabled = false;
     } catch (error) {
       console.error('Error generating Excel:', error);
-      alert('Error generating Excel file');
+      showNotification('Error generating Excel file', 'error');
+
+      // Reset button state
+      const generateBtn = document.getElementById('generate-excel-btn');
+      generateBtn.innerHTML = originalText;
+      generateBtn.disabled = false;
     }
   }
 }

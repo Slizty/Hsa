@@ -29,9 +29,31 @@ document.addEventListener('DOMContentLoaded', function () {
   const modalConfirmBtn = document.getElementById('modal-confirm');
   const modalCancelBtn = document.getElementById('modal-cancel');
   const closeModalBtn = document.querySelector('.close-modal');
+  const contractorModal = document.getElementById('contractor-modal');
+  const viewContractorModal = document.getElementById('view-contractor-modal');
+  const deleteConfirmationModal = document.getElementById(
+    'delete-confirmation-modal'
+  );
+  const deleteEquipmentConfirmationModal = document.getElementById(
+    'delete-equipment-confirmation-modal'
+  );
+  const contractorsTableBody = document.getElementById(
+    'contractors-table-body'
+  );
 
-  // Current contractor for editing
+  // Delete confirmation elements
+  const confirmDeleteBtn = document.getElementById('confirm-delete-btn');
+  const cancelDeleteBtn = document.getElementById('cancel-delete-btn');
+  const confirmDeleteEquipmentBtn = document.getElementById(
+    'confirm-delete-equipment-btn'
+  );
+  const cancelDeleteEquipmentBtn = document.getElementById(
+    'cancel-delete-equipment-btn'
+  );
+
+  // Global Variables
   let currentContractor = null;
+  let equipmentToDelete = null;
 
   // Initialization
   loadContractors();
@@ -47,6 +69,34 @@ document.addEventListener('DOMContentLoaded', function () {
   searchContractorInput.addEventListener('input', handleSearch);
   closeModalBtn.addEventListener('click', closeModal);
   modalCancelBtn.addEventListener('click', closeModal);
+  confirmDeleteBtn.addEventListener('click', confirmDelete);
+  cancelDeleteBtn.addEventListener('click', () => {
+    deleteConfirmationModal.style.display = 'none';
+  });
+  confirmDeleteEquipmentBtn.addEventListener('click', confirmDeleteEquipment);
+  cancelDeleteEquipmentBtn.addEventListener('click', () => {
+    deleteEquipmentConfirmationModal.style.display = 'none';
+  });
+
+  // Close modals on X click or outside click
+  document.querySelectorAll('.close').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      contractorModal.style.display = 'none';
+      viewContractorModal.style.display = 'none';
+      deleteConfirmationModal.style.display = 'none';
+      deleteEquipmentConfirmationModal.style.display = 'none';
+    });
+  });
+
+  window.addEventListener('click', (e) => {
+    if (e.target === contractorModal) contractorModal.style.display = 'none';
+    if (e.target === viewContractorModal)
+      viewContractorModal.style.display = 'none';
+    if (e.target === deleteConfirmationModal)
+      deleteConfirmationModal.style.display = 'none';
+    if (e.target === deleteEquipmentConfirmationModal)
+      deleteEquipmentConfirmationModal.style.display = 'none';
+  });
 
   // Functions
 
@@ -625,5 +675,63 @@ document.addEventListener('DOMContentLoaded', function () {
   function closeModal() {
     modal.style.display = 'none';
     modalMessage.innerHTML = 'Are you sure you want to proceed?';
+  }
+
+  // Delete confirmation handlers
+  async function confirmDelete() {
+    if (!currentContractor) return;
+
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/contractors/${currentContractor._id}`,
+        {
+          method: 'DELETE',
+        }
+      );
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to delete contractor');
+      }
+
+      // Close modals and refresh
+      deleteConfirmationModal.style.display = 'none';
+      viewContractorModal.style.display = 'none';
+      await loadContractors();
+
+      showNotification('Contractor deleted successfully', 'success');
+    } catch (error) {
+      console.error('Error deleting contractor:', error);
+      showNotification(error.message, 'error');
+    }
+  }
+
+  async function confirmDeleteEquipment() {
+    if (!currentContractor || !equipmentToDelete) return;
+
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/contractors/${currentContractor._id}/equipment/${equipmentToDelete}`,
+        {
+          method: 'DELETE',
+        }
+      );
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to delete equipment');
+      }
+
+      // Close modal and refresh
+      deleteEquipmentConfirmationModal.style.display = 'none';
+      await loadContractorDetails(currentContractor._id);
+
+      showNotification('Equipment deleted successfully', 'success');
+    } catch (error) {
+      console.error('Error deleting equipment:', error);
+      showNotification(error.message, 'error');
+    } finally {
+      equipmentToDelete = null;
+    }
   }
 });

@@ -128,5 +128,17 @@ block modals
           button#close-detail-btn.secondary-btn Close
           button#delete-receipt-btn.danger-btn Delete Receipt
 
+  // Delete Confirmation Modal
+  #delete-confirmation-modal.modal
+    .modal-content
+      span.close ×
+      h2 
+        i.fas.fa-exclamation-triangle.warning-icon
+        | Confirm Delete
+      p Are you sure you want to delete this receipt? This action cannot be undone.
+      .modal-actions
+        button#confirm-delete-btn.danger-btn Delete
+        button#cancel-delete-btn.secondary-btn Cancel
+
 block scripts
   script(src="/js/receiptScript.js")

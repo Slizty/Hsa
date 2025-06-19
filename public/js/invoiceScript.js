@@ -2,6 +2,12 @@
 const invoicesTable = document.getElementById('invoices-body');
 const invoiceModal = document.getElementById('invoice-modal');
 const viewInvoiceModal = document.getElementById('view-invoice-modal');
+const deleteConfirmationModal = document.getElementById(
+  'delete-confirmation-modal'
+);
+const deleteItemConfirmationModal = document.getElementById(
+  'delete-item-confirmation-modal'
+);
 const invoiceForm = document.getElementById('invoice-form');
 const contractorSelect = document.getElementById('contractor-select');
 const equipmentSelect = document.getElementById('equipment-select');
@@ -11,12 +17,19 @@ const totalAmountSpan = document.getElementById('total-amount');
 const searchInput = document.getElementById('search-input');
 const searchBtn = document.getElementById('search-btn');
 
+// Delete confirmation elements
+const confirmDeleteBtn = document.getElementById('confirm-delete-btn');
+const cancelDeleteBtn = document.getElementById('cancel-delete-btn');
+const confirmDeleteItemBtn = document.getElementById('confirm-delete-item-btn');
+const cancelDeleteItemBtn = document.getElementById('cancel-delete-item-btn');
+
 // Global Variables
 let currentInvoice = null;
 let contractors = [];
 let selectedContractorEquipment = [];
 let invoiceItems = [];
 let currentTotalAmount = 0;
+let itemToDelete = null;
 
 // Event Listeners
 document.addEventListener('DOMContentLoaded', init);
@@ -41,20 +54,34 @@ document
   .addEventListener('click', updateInvoiceStatus);
 searchBtn.addEventListener('click', searchContractorInvoices);
 
-// Close modals when clicking on the X or outside the modal
-document.querySelectorAll('.close').forEach((closeBtn) => {
-  closeBtn.addEventListener('click', function () {
-    this.closest('.modal').style.display = 'none';
+// Close modals on X click or outside click
+document.querySelectorAll('.close').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    invoiceModal.style.display = 'none';
+    viewInvoiceModal.style.display = 'none';
+    deleteConfirmationModal.style.display = 'none';
+    deleteItemConfirmationModal.style.display = 'none';
   });
 });
 
-window.addEventListener('click', function (event) {
-  if (event.target === invoiceModal) {
-    invoiceModal.style.display = 'none';
-  }
-  if (event.target === viewInvoiceModal) {
-    viewInvoiceModal.style.display = 'none';
-  }
+window.addEventListener('click', (e) => {
+  if (e.target === invoiceModal) invoiceModal.style.display = 'none';
+  if (e.target === viewInvoiceModal) viewInvoiceModal.style.display = 'none';
+  if (e.target === deleteConfirmationModal)
+    deleteConfirmationModal.style.display = 'none';
+  if (e.target === deleteItemConfirmationModal)
+    deleteItemConfirmationModal.style.display = 'none';
+});
+
+// Delete confirmation handlers
+confirmDeleteBtn.addEventListener('click', confirmDelete);
+cancelDeleteBtn.addEventListener('click', () => {
+  deleteConfirmationModal.style.display = 'none';
+});
+
+confirmDeleteItemBtn.addEventListener('click', confirmDeleteItem);
+cancelDeleteItemBtn.addEventListener('click', () => {
+  deleteItemConfirmationModal.style.display = 'none';
 });
 
 // Contractor selection changes
@@ -69,7 +96,10 @@ async function init() {
     await loadContractors();
     await loadInvoices();
   } catch (error) {
-    showError('Failed to initialize application: ' + error.message);
+    showNotification(
+      'Failed to initialize application: ' + error.message,
+      'error'
+    );
   }
 }
 
@@ -86,7 +116,10 @@ async function loadContractors() {
     populateContractorDropdown();
   } catch (error) {
     console.error('Error loading contractors:', error);
-    showError('Failed to load contractors. Please refresh the page.');
+    showNotification(
+      'Failed to load contractors. Please refresh the page.',
+      'error'
+    );
   }
 }
 
@@ -136,7 +169,10 @@ async function loadInvoices() {
     displayInvoices(data.data);
   } catch (error) {
     console.error('Error loading invoices:', error);
-    showError('Failed to load invoices. Please refresh the page.');
+    showNotification(
+      'Failed to load invoices. Please refresh the page.',
+      'error'
+    );
   }
 }
 
@@ -208,12 +244,12 @@ function addItemToInvoice() {
   const amount = parseFloat(amountInput.value);
 
   if (!equipmentName) {
-    showError('Please select equipment');
+    showNotification('Please select equipment', 'error');
     return;
   }
 
   if (!amount || amount <= 0) {
-    showError('Please enter a valid amount');
+    showNotification('Please enter a valid amount', 'error');
     return;
   }
 
@@ -221,7 +257,7 @@ function addItemToInvoice() {
     (eq) => eq.name === equipmentName
   );
   if (!equipment) {
-    showError('Equipment not found');
+    showNotification('Equipment not found', 'error');
     return;
   }
 
@@ -304,12 +340,12 @@ async function saveInvoice(e) {
   const contractorName = contractorSelect.value;
 
   if (!contractorName) {
-    showError('Please select a contractor');
+    showNotification('Please select a contractor', 'error');
     return;
   }
 
   if (invoiceItems.length === 0) {
-    showError('Please add at least one item to the invoice');
+    showNotification('Please add at least one item to the invoice', 'error');
     return;
   }
 
@@ -345,14 +381,15 @@ async function saveInvoice(e) {
     await loadInvoices();
 
     // Show success message
-    alert(
+    showNotification(
       currentInvoice
         ? 'Invoice updated successfully'
-        : 'Invoice created successfully'
+        : 'Invoice created successfully',
+      'success'
     );
   } catch (error) {
     console.error('Error saving invoice:', error);
-    showError(error.message);
+    showNotification(error.message, 'error');
   }
 }
 
@@ -423,7 +460,10 @@ async function openViewInvoiceModal(invoiceId) {
     viewInvoiceModal.style.display = 'block';
   } catch (error) {
     console.error('Error opening invoice details:', error);
-    showError('Failed to load invoice details: ' + error.message);
+    showNotification(
+      'Failed to load invoice details: ' + error.message,
+      'error'
+    );
   }
 }
 
@@ -464,20 +504,21 @@ async function updateInvoiceStatus() {
     await loadInvoices();
 
     // Show success message
-    alert('Invoice status updated successfully');
+    showNotification('Invoice status updated successfully', 'success');
   } catch (error) {
     console.error('Error updating invoice status:', error);
-    showError(error.message);
+    showNotification(error.message, 'error');
   }
 }
 
 // Delete invoice
-async function deleteInvoice() {
+function deleteInvoice() {
   if (!currentInvoice) return;
+  deleteConfirmationModal.style.display = 'block';
+}
 
-  if (!confirm('Are you sure you want to delete this invoice?')) {
-    return;
-  }
+async function confirmDelete() {
+  if (!currentInvoice) return;
 
   try {
     const response = await fetch(`/Hsa/invoices/${currentInvoice._id}`, {
@@ -489,43 +530,53 @@ async function deleteInvoice() {
       throw new Error(errorData.message || 'Failed to delete invoice');
     }
 
-    // Close modal and refresh invoices
+    // Close modals and refresh invoices
+    deleteConfirmationModal.style.display = 'none';
     closeDetailModal();
     await loadInvoices();
 
     // Show success message
-    alert('Invoice deleted successfully');
+    showNotification('Invoice deleted successfully', 'success');
   } catch (error) {
     console.error('Error deleting invoice:', error);
-    showError(error.message);
+    showNotification(error.message, 'error');
   }
 }
 
 // Remove an item from an existing invoice
-async function removeInvoiceItem(invoiceId, itemId) {
-  if (!confirm('Are you sure you want to remove this item?')) {
-    return;
-  }
+function removeInvoiceItem(invoiceId, itemId) {
+  itemToDelete = { invoiceId, itemId };
+  deleteItemConfirmationModal.style.display = 'block';
+}
+
+async function confirmDeleteItem() {
+  if (!itemToDelete) return;
 
   try {
-    const response = await fetch(`/Hsa/invoices/${invoiceId}/items/${itemId}`, {
-      method: 'DELETE',
-    });
+    const response = await fetch(
+      `/Hsa/invoices/${itemToDelete.invoiceId}/items/${itemToDelete.itemId}`,
+      {
+        method: 'DELETE',
+      }
+    );
 
     if (!response.ok) {
       const errorData = await response.json();
       throw new Error(errorData.message || 'Failed to remove item');
     }
 
-    // Refresh invoice details
+    // Close modal and refresh
+    deleteItemConfirmationModal.style.display = 'none';
     closeDetailModal();
     await loadInvoices();
 
     // Show success message
-    alert('Item removed successfully');
+    showNotification('Item removed successfully', 'success');
   } catch (error) {
     console.error('Error removing invoice item:', error);
-    showError(error.message);
+    showNotification(error.message, 'error');
+  } finally {
+    itemToDelete = null;
   }
 }
 
@@ -551,13 +602,20 @@ async function searchContractorInvoices() {
     displayInvoices(data.data);
   } catch (error) {
     console.error('Error searching invoices:', error);
-    showError(error.message);
+    showNotification(error.message, 'error');
   }
 }
 
-// Show error message
-function showError(message) {
-  alert(message);
+// Show notification
+function showNotification(message, type) {
+  const notification = document.createElement('div');
+  notification.className = `notification ${type}`;
+  notification.textContent = message;
+  document.body.appendChild(notification);
+
+  setTimeout(() => {
+    notification.remove();
+  }, 3000);
 }
 
 // Helper function to format currency

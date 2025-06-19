@@ -63,6 +63,44 @@ document.addEventListener('DOMContentLoaded', function () {
   const deleteReceiptBtn = document.getElementById('delete-receipt-btn');
   deleteReceiptBtn.addEventListener('click', deleteReceipt);
 
+  // Get modal elements
+  const deleteConfirmationModal = document.getElementById(
+    'delete-confirmation-modal'
+  );
+
+  // Get delete confirmation elements
+  const confirmDeleteBtn = document.getElementById('confirm-delete-btn');
+  const cancelDeleteBtn = document.getElementById('cancel-delete-btn');
+  let receiptToDelete = null;
+
+  // Close modal on X click
+  closeModalBtns.forEach((btn) => {
+    btn.addEventListener('click', function () {
+      receiptModal.style.display = 'none';
+      viewReceiptModal.style.display = 'none';
+      deleteConfirmationModal.style.display = 'none';
+    });
+  });
+
+  // Close modal on outside click
+  window.addEventListener('click', function (e) {
+    if (e.target === receiptModal) {
+      receiptModal.style.display = 'none';
+    }
+    if (e.target === viewReceiptModal) {
+      viewReceiptModal.style.display = 'none';
+    }
+    if (e.target === deleteConfirmationModal) {
+      deleteConfirmationModal.style.display = 'none';
+    }
+  });
+
+  // Add event listeners for delete confirmation
+  confirmDeleteBtn.addEventListener('click', confirmDelete);
+  cancelDeleteBtn.addEventListener('click', () => {
+    deleteConfirmationModal.style.display = 'none';
+  });
+
   // Load data on page load
   loadContractors();
   loadAllReceipts();
@@ -171,27 +209,20 @@ document.addEventListener('DOMContentLoaded', function () {
         return response.json();
       })
       .then((data) => {
-        renderContractorOptions(data.data);
+        const contractors = data.data;
+        contractorSelect.innerHTML =
+          '<option value="">Select a contractor</option>';
+        contractors.forEach((contractor) => {
+          const option = document.createElement('option');
+          option.value = contractor.name;
+          option.textContent = contractor.name;
+          contractorSelect.appendChild(option);
+        });
       })
       .catch((error) => {
         console.error('Error:', error);
         showNotification('Error loading contractors', 'error');
       });
-  }
-
-  function renderContractorOptions(contractors) {
-    // Clear existing options except the first one
-    while (contractorSelect.options.length > 1) {
-      contractorSelect.options.remove(1);
-    }
-
-    // Add contractor options
-    contractors.forEach((contractor) => {
-      const option = document.createElement('option');
-      option.value = contractor.name;
-      option.textContent = contractor.name;
-      contractorSelect.appendChild(option);
-    });
   }
 
   function renderReceiptsTable(receipts) {
@@ -236,9 +267,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     document.querySelectorAll('.delete-btn').forEach((btn) => {
       btn.addEventListener('click', function () {
-        if (confirm('Are you sure you want to delete this receipt?')) {
-          deleteReceiptById(this.dataset.id);
-        }
+        deleteReceipt();
       });
     });
   }
@@ -594,11 +623,11 @@ document.addEventListener('DOMContentLoaded', function () {
 
   function updatePaidAmount() {
     const receiptId = document.getElementById('update-payment-btn').dataset.id;
-    const paidAmount = parseFloat(
+    const newPaidAmount = parseFloat(
       document.getElementById('paid-amount-update').value
     );
 
-    if (isNaN(paidAmount) || paidAmount < 0) {
+    if (isNaN(newPaidAmount) || newPaidAmount < 0) {
       showNotification('Please enter a valid paid amount', 'error');
       return;
     }
@@ -608,23 +637,19 @@ document.addEventListener('DOMContentLoaded', function () {
       headers: {
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ paidAmount }),
+      body: JSON.stringify({ paidAmount: newPaidAmount }),
     })
       .then((response) => {
         if (!response.ok) {
           return response.json().then((data) => {
-            throw new Error(data.message || 'Error updating receipt');
+            throw new Error(data.message || 'Error updating paid amount');
           });
         }
         return response.json();
       })
       .then((data) => {
-        showNotification('Receipt updated successfully', 'success');
-
-        // Reload the receipt details to show updated values
-        viewReceiptDetails(receiptId);
-
-        // Reload all receipts to reflect changes
+        showNotification('Paid amount updated successfully', 'success');
+        closeViewReceiptModal();
         loadAllReceipts();
       })
       .catch((error) => {
@@ -634,59 +659,36 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   function deleteReceipt() {
-    const receiptId = document.getElementById('delete-receipt-btn').dataset.id;
-    if (confirm('Are you sure you want to delete this receipt?')) {
-      deleteReceiptById(receiptId);
-      // Close modal first to prevent further interactions with deleted data
-      closeViewReceiptModal();
-    }
+    receiptToDelete = document.getElementById('delete-receipt-btn').dataset.id;
+    deleteConfirmationModal.style.display = 'block';
   }
 
-  function deleteReceiptById(receiptId) {
-    fetch(`/hsa/receipts/${receiptId}`, {
+  function confirmDelete() {
+    if (!receiptToDelete) return;
+
+    fetch(`/hsa/receipts/${receiptToDelete}`, {
       method: 'DELETE',
     })
       .then((response) => {
         if (!response.ok) {
-          // Handle non-OK responses
-          try {
-            return response.json().then((data) => {
-              throw new Error(data.message || 'Error deleting receipt');
-            });
-          } catch (err) {
-            throw new Error('Error deleting receipt');
-          }
-        }
-
-        // Check if there's actually content to parse
-        const contentType = response.headers.get('content-type');
-        if (contentType && contentType.includes('application/json')) {
-          return response.text().then((text) => {
-            // Only try to parse as JSON if there's actual content
-            if (text && text.trim()) {
-              try {
-                return JSON.parse(text);
-              } catch (e) {
-                // If JSON parsing fails, just return success
-                return { status: 'success' };
-              }
-            } else {
-              // Empty response is fine for DELETE
-              return { status: 'success' };
-            }
+          return response.json().then((data) => {
+            throw new Error(data.message || 'Error deleting receipt');
           });
-        } else {
-          // No JSON content, just consider it success
-          return { status: 'success' };
         }
+        return response.json();
       })
-      .then((data) => {
+      .then(() => {
         showNotification('Receipt deleted successfully', 'success');
+        deleteConfirmationModal.style.display = 'none';
+        closeViewReceiptModal();
         loadAllReceipts();
       })
       .catch((error) => {
         console.error('Error:', error);
-        showNotification(error.message || 'Error processing request', 'error');
+        showNotification(error.message, 'error');
+      })
+      .finally(() => {
+        receiptToDelete = null;
       });
   }
 

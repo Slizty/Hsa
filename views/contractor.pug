@@ -100,17 +100,66 @@ block modals
         button#modal-confirm.primary-btn Confirm
 
   //Print Modal
-  #print-modal.modal
-    .modal-content.large-modal
+  #print-modal.modal.large-modal
+    .modal-content
       .modal-header
-        h3 Generate Print Report
-        span#close-print-modal.close-modal ×
+        h2 
+          i.fas.fa-file-excel.text-primary
+          | Generate Report
+        span#close-print-modal.close ×
       .modal-body
-        p Select contractors and their receipts to include in the report:
+        .print-instructions
+          p.mb-3 Select contractors and their receipts to include in the report:
+          .alert.info-alert
+            i.fas.fa-info-circle
+            | You can select multiple contractors and receipts. The report will include all selected items.
         #contractors-selection.contractors-selection
+          // Contractors will be loaded here dynamically
+        #print-summary.print-summary.hidden
+          h3 Report Summary
+          .summary-content
+            p
+              span Total Contractors: 
+              span#total-contractors-selected 0
+            p
+              span Total Receipts: 
+              span#total-receipts-selected 0
+            p
+              span Total Amount: 
+              span#total-amount-selected ₹0.00
       .modal-footer
-        button#cancel-print-btn.secondary-btn Cancel
-        button#generate-excel-btn.primary-btn Generate Excel
+        .modal-actions
+          button#cancel-print-btn.secondary-btn
+            i.fas.fa-times
+            | Cancel
+          button#generate-excel-btn.primary-btn
+            i.fas.fa-file-download
+            | Generate Excel
+
+  // Delete Confirmation Modal
+  #delete-confirmation-modal.modal
+    .modal-content
+      span.close ×
+      h2 
+        i.fas.fa-exclamation-triangle.warning-icon
+        | Confirm Delete
+      p#delete-message Are you sure you want to delete this contractor? This action cannot be undone.
+      .modal-actions
+        button#confirm-delete-btn.danger-btn Delete
+        button#cancel-delete-btn.secondary-btn Cancel
+
+  // Equipment Delete Confirmation Modal
+  #delete-equipment-confirmation-modal.modal
+    .modal-content
+      span.close ×
+      h2 
+        i.fas.fa-exclamation-triangle.warning-icon
+        | Confirm Delete Equipment
+      p#delete-equipment-message Are you sure you want to delete this equipment? This action cannot be undone.
+      .modal-actions
+        button#confirm-delete-equipment-btn.danger-btn Delete
+        button#cancel-delete-equipment-btn.secondary-btn Cancel
+
 block scripts
   script(src="/js/contractorScript.js")
   script(src="/js/printModal.js")

@@ -12,7 +12,12 @@ html(lang="en")
       rel="stylesheet"
     )
     block additionalStyles
+    // Add Font Awesome for icons
+    link(rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css")
   body
+    // Notification container
+    #notification-container.notification-container
+    
     header
       h1 HSA Management System
       nav.main-nav
@@ -33,11 +38,73 @@ html(lang="en")
     block modals
     
     script.
-
+      // Notification system
+      const notificationContainer = document.getElementById('notification-container');
+      
+      function showNotification(message, type = 'info') {
+        // Configure timing based on type
+        const duration = type === 'error' ? 8000 : type === 'warning' ? 6000 : 4000;
+        
+        // Configure icon based on type
+        const icons = {
+          success: 'fa-circle-check',
+          error: 'fa-circle-xmark',
+          warning: 'fa-triangle-exclamation',
+          info: 'fa-circle-info'
+        };
+        
+        // Create notification element
+        const notification = document.createElement('div');
+        notification.className = `notification ${type}`;
+        
+        // Create content wrapper
+        const content = document.createElement('div');
+        content.className = 'notification-content';
+        
+        // Add icon
+        const icon = document.createElement('i');
+        icon.className = `notification-icon fas ${icons[type]}`;
+        content.appendChild(icon);
+        
+        // Add message
+        const messageEl = document.createElement('span');
+        messageEl.className = 'notification-message';
+        messageEl.textContent = message;
+        content.appendChild(messageEl);
+        
+        notification.appendChild(content);
+        
+        // Add close button
+        const closeBtn = document.createElement('button');
+        closeBtn.className = 'notification-close';
+        closeBtn.innerHTML = '&times;';
+        closeBtn.onclick = () => removeNotification(notification);
+        notification.appendChild(closeBtn);
+        
+        // Add to container
+        notificationContainer.appendChild(notification);
+        
+        // Auto remove after duration
         setTimeout(() => {
+          if (notification.parentElement) {
+            removeNotification(notification);
+          }
+        }, duration);
+      }
+      
+      function removeNotification(notification) {
+        notification.classList.add('hiding');
+        setTimeout(() => {
+          if (notification.parentElement) {
+            notification.remove();
+          }
+        }, 300); // Match animation duration
+      }
+
+      setTimeout(() => {
         const cookie = document.cookie;
         console.log('Cookie after delay:', cookie);
-        }, 2000);
+      }, 2000);
       document.addEventListener('DOMContentLoaded', function() {
         // Logout functionality
         document.getElementById('logoutBtn').addEventListener('click', async function(e) {
