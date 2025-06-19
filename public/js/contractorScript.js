@@ -322,17 +322,14 @@ document.addEventListener('DOMContentLoaded', function () {
           headers: {
             'Content-Type': 'application/json',
           },
-          body: JSON.stringify({ equipment: updatedEquipment }),
+          body: JSON.stringify(updatedEquipment),
         }
       );
 
       if (!response.ok) throw new Error('Failed to update equipment');
 
-      // Update the current contractor's equipment
-      currentContractor.equipment[equipmentIndex] = updatedEquipment;
-
-      // Refresh the display
-      displayContractorDetails(currentContractor);
+      // Reload contractor details from server to get updated data
+      await loadContractorDetails(currentContractor._id);
 
       // Close modal
       closeEquipmentEditModal();

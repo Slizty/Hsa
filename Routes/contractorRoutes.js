@@ -10,16 +10,16 @@ router
   .get(contractorController.getAllContractors) // GET /contractors - Get all contractors
   .post(contractorController.createContractor); // POST /contractors - Create a new contractor
 
+// Route for updating equipment
+// Try a more explicit equipment route
+router.patch('/:id/equipment/:equipmentIndex', (req, res, next) => {
+  contractorController.updateEquipment(req, res, next);
+});
+
 router
   .route('/:id')
   .get(contractorController.getContractor) // GET /contractors/:id - Get a specific contractor
   .patch(contractorController.updateContractor) // PATCH /contractors/:id - Update a contractor
   .delete(contractorController.deleteContractor); // DELETE /contractors/:id - Delete a contractor
-
-// Route for updating equipment
-router.patch(
-  '/:id/equipment/:equipmentIndex',
-  contractorController.updateEquipment
-);
 
 module.exports = router;

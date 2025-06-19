@@ -4,7 +4,11 @@ const factory = require('./factory');
 exports.getAllContractors = factory.getAll(Contractor);
 exports.getContractor = factory.getOne(Contractor);
 exports.createContractor = factory.createOne(Contractor);
-exports.updateContractor = factory.updateOne(Contractor);
+exports.updateContractor = async (req, res, next) => {
+  console.log('updateContractor called with URL:', req.originalUrl);
+  console.log('Params:', req.params);
+  return factory.updateOne(Contractor)(req, res, next);
+};
 exports.deleteContractor = factory.deleteOne(Contractor);
 
 exports.updateEquipment = async (req, res) => {
