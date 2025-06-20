@@ -8,6 +8,7 @@ block content
     .sidebar
       button#view-all-btn.sidebar-btn.active View All Invoices
       button#new-invoice-btn.sidebar-btn Create New Invoice
+      button#print-btn.primary-btn Print Report
     .content
       // Invoices List View
       #invoices-list.panel.active
@@ -150,5 +151,40 @@ block modals
         button#confirm-delete-item-btn.danger-btn Delete
         button#cancel-delete-item-btn.secondary-btn Cancel
 
+  //Print Modal
+  #print-modal.modal.large-modal
+    .modal-content
+      .modal-header
+        h2 
+          i.fas.fa-file-excel.text-primary
+          | Generate Invoice Report
+        span#close-print-modal.close ×
+      .modal-body
+        .print-instructions
+          p.mb-3 Select invoices to include in the report:
+          .alert.info-alert
+            i.fas.fa-info-circle
+            | You can select multiple invoices. The report will include all selected items.
+        #invoices-selection.invoices-selection
+          // Invoices will be loaded here dynamically
+        #print-summary.print-summary.hidden
+          h3 Report Summary
+          .summary-content
+            p
+              span Total Invoices: 
+              span#total-invoices-selected 0
+            p
+              span Total Amount: 
+              span#total-amount-selected ₹0.00
+      .modal-footer
+        .modal-actions
+          button#cancel-print-btn.secondary-btn
+            i.fas.fa-times
+            | Cancel
+          button#generate-excel-btn.primary-btn
+            i.fas.fa-file-download
+            | Generate Excel
+
 block scripts
   script(src="/js/invoiceScript.js")
+  script(src="/js/printModal.js")
