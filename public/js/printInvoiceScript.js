@@ -3,16 +3,48 @@ class PrintInvoiceModal {
     this.selectedContractors = new Map(); // contractorName -> {contractor, selectedInvoices}
     this.allContractors = [];
     this.allInvoices = [];
+    this.modalElements = {};
     this.init();
   }
 
   async init() {
-    await this.loadData();
-    this.bindEvents();
+    try {
+      this.initializeElements();
+      this.bindEvents();
+    } catch (error) {
+      console.error('Error initializing PrintInvoiceModal:', error);
+    }
+  }
+
+  initializeElements() {
+    this.modalElements = {
+      printBtn: document.getElementById('print-btn'),
+      printModal: document.getElementById('print-modal'),
+      closePrintModal: document.getElementById('close-print-modal'),
+      generateExcelBtn: document.getElementById('generate-excel-btn'),
+      cancelPrintBtn: document.getElementById('cancel-print-btn'),
+      totalInvoicesSelected: document.getElementById('total-invoices-selected'),
+      totalAmountSelected: document.getElementById('total-amount-selected'),
+      printSummary: document.getElementById('print-summary'),
+      invoicesSelection: document.getElementById('invoices-selection'),
+    };
+
+    // Log any missing elements to help with debugging
+    Object.entries(this.modalElements).forEach(([key, element]) => {
+      if (!element) {
+        console.warn(`Missing element: ${key}`);
+      }
+    });
   }
 
   async loadData() {
     try {
+      // Show loading state in the modal
+      if (this.modalElements.invoicesSelection) {
+        this.modalElements.invoicesSelection.innerHTML =
+          '<div class="loading">Loading data...</div>';
+      }
+
       // Load contractors and invoices
       const [contractorsRes, invoicesRes] = await Promise.all([
         fetch('/hsa/contractors'),
@@ -28,41 +60,76 @@ class PrintInvoiceModal {
 
       this.allContractors = contractorsData.data || [];
       this.allInvoices = invoicesData.data || [];
+
+      // Clear the loading state
+      if (this.modalElements.invoicesSelection) {
+        this.modalElements.invoicesSelection.innerHTML = '';
+      }
     } catch (error) {
       console.error('Error loading data:', error);
       showNotification('Error loading data for print modal', 'error');
+
+      // Show error state in the modal
+      if (this.modalElements.invoicesSelection) {
+        this.modalElements.invoicesSelection.innerHTML =
+          '<div class="error">Failed to load data. Please try again.</div>';
+      }
     }
   }
 
   bindEvents() {
-    const printBtn = document.getElementById('print-btn');
-    const printModal = document.getElementById('print-modal');
-    const closePrintModal = document.getElementById('close-print-modal');
-    const generateExcelBtn = document.getElementById('generate-excel-btn');
-    const cancelPrintBtn = document.getElementById('cancel-print-btn');
+    if (!this.modalElements.printBtn || !this.modalElements.printModal) {
+      console.error('Required modal elements not found');
+      return;
+    }
 
-    printBtn.addEventListener('click', () => this.openModal());
-    closePrintModal.addEventListener('click', () => this.closeModal());
-    cancelPrintBtn.addEventListener('click', () => this.closeModal());
-    generateExcelBtn.addEventListener('click', () => this.generateExcel());
+    this.modalElements.printBtn.addEventListener('click', () =>
+      this.openModal()
+    );
+
+    if (this.modalElements.closePrintModal) {
+      this.modalElements.closePrintModal.addEventListener('click', () =>
+        this.closeModal()
+      );
+    }
+
+    if (this.modalElements.cancelPrintBtn) {
+      this.modalElements.cancelPrintBtn.addEventListener('click', () =>
+        this.closeModal()
+      );
+    }
+
+    if (this.modalElements.generateExcelBtn) {
+      this.modalElements.generateExcelBtn.addEventListener('click', () =>
+        this.generateExcel()
+      );
+    }
 
     // Close modal when clicking outside
-    printModal.addEventListener('click', (e) => {
-      if (e.target === printModal) this.closeModal();
+    this.modalElements.printModal.addEventListener('click', (e) => {
+      if (e.target === this.modalElements.printModal) this.closeModal();
     });
   }
 
-  openModal() {
-    const modal = document.getElementById('print-modal');
-    modal.style.display = 'block';
+  async openModal() {
+    if (!this.modalElements.printModal) return;
+
+    this.modalElements.printModal.style.display = 'block';
     document.body.style.overflow = 'hidden'; // Prevent background scrolling
-    this.renderContractorsList();
+
+    // Reset selections
+    this.selectedContractors.clear();
     this.updateSummary();
+
+    // Reload data before showing content
+    await this.loadData();
+    this.renderContractorsList();
   }
 
   closeModal() {
-    const modal = document.getElementById('print-modal');
-    modal.style.display = 'none';
+    if (!this.modalElements.printModal) return;
+
+    this.modalElements.printModal.style.display = 'none';
     document.body.style.overflow = ''; // Restore background scrolling
     this.selectedContractors.clear();
     this.updateSummary();
@@ -70,14 +137,12 @@ class PrintInvoiceModal {
 
   updateSummary() {
     const summary = {
-      contractors: 0,
       invoices: 0,
       totalAmount: 0,
     };
 
     this.selectedContractors.forEach((data) => {
       if (data.selectedInvoices.length > 0) {
-        summary.contractors++;
         summary.invoices += data.selectedInvoices.length;
         summary.totalAmount += data.selectedInvoices.reduce(
           (sum, invoice) => sum + invoice.totalAmount,
@@ -86,20 +151,28 @@ class PrintInvoiceModal {
       }
     });
 
-    document.getElementById('total-contractors-selected').textContent =
-      summary.contractors;
-    document.getElementById('total-invoices-selected').textContent =
-      summary.invoices;
-    document.getElementById(
-      'total-amount-selected'
-    ).textContent = `₹${summary.totalAmount.toFixed(2)}`;
+    if (this.modalElements.totalInvoicesSelected) {
+      this.modalElements.totalInvoicesSelected.textContent = summary.invoices;
+    }
 
-    const summaryElement = document.getElementById('print-summary');
-    summaryElement.classList.toggle('hidden', summary.contractors === 0);
+    if (this.modalElements.totalAmountSelected) {
+      this.modalElements.totalAmountSelected.textContent = `₹${summary.totalAmount.toFixed(
+        2
+      )}`;
+    }
+
+    if (this.modalElements.printSummary) {
+      this.modalElements.printSummary.classList.toggle(
+        'hidden',
+        summary.invoices === 0
+      );
+    }
   }
 
   renderContractorsList() {
-    const container = document.getElementById('invoices-selection');
+    if (!this.modalElements.invoicesSelection) return;
+
+    const container = this.modalElements.invoicesSelection;
     container.innerHTML = '';
 
     this.allContractors.forEach((contractor) => {
@@ -207,8 +280,6 @@ class PrintInvoiceModal {
       cb.addEventListener('change', (e) => {
         const contractorName = e.target.dataset.contractor;
         const invoiceId = e.target.dataset.invoiceId;
-        const totalAmount = parseFloat(e.target.dataset.totalAmount);
-        const status = e.target.dataset.status;
 
         if (this.selectedContractors.has(contractorName)) {
           const contractorData = this.selectedContractors.get(contractorName);
@@ -244,9 +315,111 @@ class PrintInvoiceModal {
   }
 
   async generateExcel() {
-    // This will be implemented later
-    console.log('Generate Excel functionality will be implemented later');
-    console.log('Selected data:', Object.fromEntries(this.selectedContractors));
+    if (this.selectedContractors.size === 0) {
+      showNotification(
+        'Please select at least one contractor and invoice',
+        'warning'
+      );
+      return;
+    }
+
+    const hasInvoices = Array.from(this.selectedContractors.values()).some(
+      (data) => data.selectedInvoices.length > 0
+    );
+
+    if (!hasInvoices) {
+      showNotification('Please select at least one invoice', 'warning');
+      return;
+    }
+
+    try {
+      // Show loading state
+      const generateBtn = this.modalElements.generateExcelBtn;
+      if (!generateBtn) {
+        throw new Error('Generate button not found');
+      }
+
+      const originalText = generateBtn.innerHTML;
+      generateBtn.innerHTML =
+        '<i class="fas fa-spinner fa-spin"></i> Generating...';
+      generateBtn.disabled = true;
+
+      try {
+        // Collect all selected invoices
+        const selectedInvoices = [];
+        this.selectedContractors.forEach((data, contractorName) => {
+          data.selectedInvoices.forEach((invoice) => {
+            selectedInvoices.push({
+              ...invoice,
+              contractorName: contractorName,
+            });
+          });
+        });
+
+        // Generate Excel files one by one
+        for (let i = 0; i < selectedInvoices.length; i++) {
+          const invoice = selectedInvoices[i];
+
+          const response = await fetch('/hsa/invoices/generate-excel', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ invoiceId: invoice._id }),
+          });
+
+          if (!response.ok) {
+            throw new Error(
+              `Failed to generate Excel file for invoice ${invoice._id}`
+            );
+          }
+
+          const blob = await response.blob();
+          const url = window.URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+
+          // Format date for filename (dd-mm-yyyy)
+          const invoiceDate = new Date(invoice.date);
+          const formattedDate = `${invoiceDate
+            .getDate()
+            .toString()
+            .padStart(2, '0')}-${(invoiceDate.getMonth() + 1)
+            .toString()
+            .padStart(2, '0')}-${invoiceDate.getFullYear()}`;
+
+          a.download = `${invoice.contractorName}_${formattedDate}_${invoice.site}.xlsx`;
+          document.body.appendChild(a);
+          a.click();
+          window.URL.revokeObjectURL(url);
+          document.body.removeChild(a);
+
+          // Small delay between downloads to prevent browser blocking
+          if (i < selectedInvoices.length - 1) {
+            await new Promise((resolve) => setTimeout(resolve, 500));
+          }
+        }
+
+        showNotification(
+          `${selectedInvoices.length} Excel files generated successfully!`,
+          'success'
+        );
+      } finally {
+        // Reset button state - this will run whether there was an error or not
+        generateBtn.innerHTML = originalText;
+        generateBtn.disabled = false;
+      }
+    } catch (error) {
+      console.error('Error generating Excel:', error);
+      showNotification('Error generating Excel files', 'error');
+
+      // Reset button state if the button exists
+      if (this.modalElements.generateExcelBtn) {
+        this.modalElements.generateExcelBtn.innerHTML =
+          '<i class="fas fa-file-download"></i> Generate Excel';
+        this.modalElements.generateExcelBtn.disabled = false;
+      }
+    }
   }
 }
 

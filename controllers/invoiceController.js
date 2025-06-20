@@ -3,6 +3,7 @@ const Contractor = require('../models/contractorModel');
 const catchAsync = require('../utils/catchAsync');
 const AppError = require('../utils/appError');
 const factory = require('./factory');
+const ExcelJS = require('exceljs');
 
 // Standard CRUD operations using factory functions
 exports.getAllInvoices = factory.getAll(Invoice);
@@ -193,4 +194,445 @@ exports.getContractorInvoices = catchAsync(async (req, res, next) => {
     results: invoices.length,
     data: invoices,
   });
+});
+
+// Add this after the existing functions
+exports.generateExcel = catchAsync(async (req, res, next) => {
+  const { invoiceId } = req.body;
+
+  if (!invoiceId) {
+    console.log('No invoice ID provided');
+    return next(new AppError('Invoice ID is required', 400));
+  }
+
+  const invoice = await Invoice.findById(invoiceId);
+  if (!invoice) {
+    return next(new AppError('Invoice not found', 404));
+  }
+
+  const contractor = await Contractor.findOne({ name: invoice.contractorName });
+  if (!contractor) {
+    return next(
+      new AppError(`Contractor "${invoice.contractorName}" not found`, 404)
+    );
+  }
+
+  const previousInvoicesCount = await Invoice.countDocuments({
+    contractorName: invoice.contractorName,
+    date: { $lt: invoice.date },
+  });
+  const invoiceNumber = previousInvoicesCount + 1;
+
+  const toArabicNumerals = (num) => {
+    if (num === undefined || num === null) return '';
+    const arabicNumerals = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+    return num
+      .toString()
+      .replace(/[0-9]/g, (match) => arabicNumerals[parseInt(match)]);
+  };
+
+  const formatNumber = (num) => {
+    if (num === undefined || num === null) return '0';
+    // Convert to number if it's a string
+    const number = typeof num === 'number' ? num : parseFloat(num);
+    // Check if the number is whole (no decimal part)
+    return Number.isInteger(number) ? number.toString() : number.toFixed(2);
+  };
+
+  try {
+    const workbook = new ExcelJS.Workbook();
+    const worksheet = workbook.addWorksheet('Invoice');
+
+    // Set default font for the entire worksheet
+    worksheet.properties.defaultRowHeight = 25;
+
+    // Define current date
+    const currentDate = new Date();
+
+    // Style function for cells
+    const styleBorderedCell = (cell, isBold = true) => {
+      cell.border = {
+        top: { style: 'thin' },
+        left: { style: 'thin' },
+        bottom: { style: 'thin' },
+        right: { style: 'thin' },
+      };
+      cell.font = { bold: true, size: 11 };
+      cell.alignment = { horizontal: 'center', vertical: 'middle' };
+    };
+
+    // Function to add thick outer border to a range
+    const addThickOuterBorder = (startCell, endCell) => {
+      const startAddress = worksheet.getCell(startCell)._address;
+      const endAddress = worksheet.getCell(endCell)._address;
+      const range = worksheet.getCell(startAddress + ':' + endAddress);
+
+      // Add thick borders to the outer edges only
+      for (let row = range._firstRow; row <= range._lastRow; row++) {
+        const firstCell = worksheet.getCell(row, range._firstCol);
+        const lastCell = worksheet.getCell(row, range._lastCol);
+
+        firstCell.border = {
+          ...firstCell.border,
+          left: { style: 'thick' },
+        };
+        lastCell.border = {
+          ...lastCell.border,
+          right: { style: 'thick' },
+        };
+      }
+
+      // Add thick borders to top and bottom
+      for (let col = range._firstCol; col <= range._lastCol; col++) {
+        const topCell = worksheet.getCell(range._firstRow, col);
+        const bottomCell = worksheet.getCell(range._lastRow, col);
+
+        topCell.border = {
+          ...topCell.border,
+          top: { style: 'thick' },
+        };
+        bottomCell.border = {
+          ...bottomCell.border,
+          bottom: { style: 'thick' },
+        };
+      }
+    };
+
+    // Create logo area - merge cells for logo space
+    worksheet.mergeCells('A1:B3');
+
+    // Add logo
+    const logoId = workbook.addImage({
+      filename: './public/Hsa.png',
+      extension: 'png',
+    });
+    worksheet.addImage(logoId, {
+      tl: { col: 0, row: 0, colOff: 0, rowOff: 0 },
+      br: { col: 2, row: 3, colOff: 0, rowOff: 0 }, // bottom-right position
+      editAs: 'absolute',
+    });
+
+    // Center the logo in the merged cell
+    const logoCell = worksheet.getCell('A1');
+    logoCell.alignment = { horizontal: 'center', vertical: 'middle' };
+
+    // Company header
+    worksheet.mergeCells('C1:H1');
+    const companyHeader = worksheet.getCell('C1');
+    companyHeader.value =
+      'الشركة الهندسية للمقاولات العامة و إنشاء و رصف الطرق';
+    companyHeader.font = { size: 16, bold: true };
+    companyHeader.alignment = { horizontal: 'center', vertical: 'middle' };
+
+    // Document title
+    worksheet.mergeCells('C2:H2');
+    const docTitle = worksheet.getCell('C2');
+    docTitle.value = 'مستخلص أعمال مقاولي الباطن';
+    docTitle.font = { size: 14, bold: true };
+    docTitle.alignment = { horizontal: 'center', vertical: 'middle' };
+
+    // Date row - with thick borders
+    worksheet.mergeCells('C3:E3');
+    const dateCell = worksheet.getCell('C3');
+    dateCell.value = `${currentDate.getDate()}/${
+      currentDate.getMonth() + 1
+    }/${currentDate.getFullYear()}`;
+    dateCell.font = { bold: true, size: 14 };
+    dateCell.alignment = { horizontal: 'center', vertical: 'middle' };
+    dateCell.border = {
+      top: { style: 'thick' },
+      left: { style: 'thick' },
+      bottom: { style: 'thick' },
+      right: { style: 'thin' },
+    };
+
+    worksheet.mergeCells('F3:H3');
+    const dateLabelCell = worksheet.getCell('F3');
+    dateLabelCell.value = 'التاريخ';
+    dateLabelCell.font = { bold: true, size: 14 };
+    dateLabelCell.alignment = { horizontal: 'center', vertical: 'middle' };
+    dateLabelCell.border = {
+      top: { style: 'thick' },
+      left: { style: 'thin' },
+      bottom: { style: 'thick' },
+      right: { style: 'thick' },
+    };
+
+    // Contractor details section - centered alignment
+    const detailsStartRow = 5;
+
+    // Contractor name
+    worksheet.mergeCells(`A${detailsStartRow}:C${detailsStartRow}`);
+    worksheet.getCell(`A${detailsStartRow}`).value = invoice.contractorName;
+    worksheet.getCell(`A${detailsStartRow}`).alignment = {
+      horizontal: 'center',
+      vertical: 'middle',
+    };
+    worksheet.getCell(`A${detailsStartRow}`).border = {
+      top: { style: 'thin' },
+      left: { style: 'thin' },
+      bottom: { style: 'thin' },
+      right: { style: 'thin' },
+    };
+
+    worksheet.mergeCells(`D${detailsStartRow}:E${detailsStartRow}`);
+    worksheet.getCell(`D${detailsStartRow}`).value = 'اسم المقاول';
+    worksheet.getCell(`D${detailsStartRow}`).alignment = {
+      horizontal: 'center',
+      vertical: 'middle',
+    };
+    worksheet.getCell(`D${detailsStartRow}`).border = {
+      top: { style: 'thin' },
+      left: { style: 'thin' },
+      bottom: { style: 'thin' },
+      right: { style: 'thin' },
+    };
+
+    // Invoice number - centered alignment
+    worksheet.mergeCells(`F${detailsStartRow}:F${detailsStartRow}`);
+    worksheet.getCell(`F${detailsStartRow}`).value =
+      toArabicNumerals(invoiceNumber);
+    worksheet.getCell(`F${detailsStartRow}`).alignment = {
+      horizontal: 'center',
+      vertical: 'middle',
+    };
+    worksheet.getCell(`F${detailsStartRow}`).border = {
+      top: { style: 'thin' },
+      left: { style: 'thin' },
+      bottom: { style: 'thin' },
+      right: { style: 'thin' },
+    };
+
+    worksheet.mergeCells(`G${detailsStartRow}:H${detailsStartRow}`);
+    worksheet.getCell(`G${detailsStartRow}`).value = 'رقم المستخلص';
+    worksheet.getCell(`G${detailsStartRow}`).alignment = {
+      horizontal: 'center',
+      vertical: 'middle',
+    };
+
+    worksheet.getCell(`G${detailsStartRow}`).border = {
+      top: { style: 'thin' },
+      left: { style: 'thin' },
+      bottom: { style: 'thin' },
+      right: { style: 'thin' },
+    };
+
+    // Work type - centered alignment
+    worksheet.mergeCells(`A${detailsStartRow + 1}:C${detailsStartRow + 1}`);
+    worksheet.getCell(`A${detailsStartRow + 1}`).value = invoice.site || '';
+    worksheet.getCell(`A${detailsStartRow + 1}`).alignment = {
+      horizontal: 'center',
+      vertical: 'middle',
+    };
+    worksheet.getCell(`A${detailsStartRow + 1}`).border = {
+      top: { style: 'thin' },
+      left: { style: 'thin' },
+      bottom: { style: 'thin' },
+      right: { style: 'thin' },
+    };
+
+    worksheet.mergeCells(`D${detailsStartRow + 1}:E${detailsStartRow + 1}`);
+    worksheet.getCell(`D${detailsStartRow + 1}`).value = 'نوع الاعمال';
+    worksheet.getCell(`D${detailsStartRow + 1}`).alignment = {
+      horizontal: 'center',
+      vertical: 'middle',
+    };
+    worksheet.getCell(`D${detailsStartRow + 1}`).border = {
+      top: { style: 'thin' },
+      left: { style: 'thin' },
+      bottom: { style: 'thin' },
+      right: { style: 'thin' },
+    };
+
+    // Add borders to contractor details section
+    for (let row = detailsStartRow; row <= detailsStartRow + 1; row++) {
+      for (let col = 1; col <= 8; col++) {
+        const cell = worksheet.getCell(row, col);
+        if (cell.font) {
+          cell.font.bold = true;
+        } else {
+          cell.font = { bold: true, size: 12 };
+        }
+      }
+    }
+
+    // Table headers - Row 8
+    const headerRow = 8;
+    const headers = [
+      'القيمة الإجمالية',
+      'الكمية',
+      'السعر',
+      'السابق',
+      'كميات عقد المقاول',
+      'الوحدة',
+      'بيان الأعمال',
+      'م',
+    ];
+
+    headers.forEach((header, idx) => {
+      const cell = worksheet.getCell(headerRow, idx + 1);
+      cell.value = header;
+      styleBorderedCell(cell, true);
+    });
+
+    // Add items - mirrored order
+    let currentRow = headerRow + 1;
+    if (invoice.items && Array.isArray(invoice.items)) {
+      invoice.items.forEach((item, index) => {
+        const row = worksheet.getRow(currentRow);
+
+        // Fill cells in mirrored order
+        row.getCell(1).value = formatNumber(item.totalPrice);
+        row.getCell(2).value = item.amount;
+        row.getCell(3).value = formatNumber(item.unitPrice || 0);
+        row.getCell(4).value = ''; // السابق
+        row.getCell(5).value = ''; // كميات عقد المقاول
+        row.getCell(6).value = ''; // الوحدة
+        row.getCell(7).value = item.equipmentName;
+        row.getCell(8).value = index + 1;
+
+        // Style all cells in the row
+        for (let i = 1; i <= 8; i++) {
+          styleBorderedCell(row.getCell(i));
+        }
+
+        currentRow++;
+      });
+    }
+
+    // Total row - mirrored
+    const totalRow = currentRow + 1;
+    worksheet.mergeCells(`B${totalRow}:H${totalRow}`);
+    const totalLabelCell = worksheet.getCell(`B${totalRow}`);
+    totalLabelCell.value = 'المستحق صرفه';
+    styleBorderedCell(totalLabelCell, true);
+
+    const totalAmountCell = worksheet.getCell(`A${totalRow}`);
+    totalAmountCell.value = formatNumber(invoice.totalAmount);
+    styleBorderedCell(totalAmountCell, true);
+
+    // Footer section - mirrored
+    const footerStartRow = totalRow + 3;
+    const footerLabels = [
+      'خصم ضمان الاعمال ( % )',
+      'خصم ما سبق صرفه',
+      'خصميات اخرى',
+      'مجموع الحسميات',
+      'المستحق صرفه',
+    ];
+
+    footerLabels.forEach((label, idx) => {
+      const row = footerStartRow + idx;
+      worksheet.mergeCells(`B${row}:H${row}`);
+      const labelCell = worksheet.getCell(`B${row}`);
+      labelCell.value = label;
+      labelCell.alignment = { horizontal: 'center', vertical: 'middle' };
+
+      const valueCell = worksheet.getCell(`A${row}`);
+      valueCell.value = '';
+      valueCell.alignment = { horizontal: 'center', vertical: 'middle' };
+
+      // Apply borders to entire footer rows
+      for (let col = 1; col <= 8; col++) {
+        const cell = worksheet.getCell(row, col);
+        cell.border = {
+          top: { style: 'thin' },
+          left: { style: 'thin' },
+          bottom: { style: 'thin' },
+          right: { style: 'thin' },
+        };
+      }
+    });
+
+    // Signature section
+    const signatureRow = footerStartRow + 7;
+    const signatures = [
+      {
+        titleCol: 'H',
+        mergeStart: 'F',
+        mergeEnd: 'G',
+        text: 'الاعتماد',
+      },
+      { titleCol: 'E', mergeStart: 'C', mergeEnd: 'D', text: 'مدير المشروع' },
+      {
+        titleCol: 'B',
+        mergeStart: 'A',
+        mergeEnd: 'A',
+        text: 'الحسابات',
+      },
+    ];
+
+    signatures.forEach(({ titleCol, mergeStart, mergeEnd, text }) => {
+      // Set the title
+      const titleCell = worksheet.getCell(`${titleCol}${signatureRow}`);
+      titleCell.value = text;
+      titleCell.font = { bold: true, size: 12 };
+      titleCell.alignment = { horizontal: 'center', vertical: 'middle' };
+
+      // Merge cells for signature space if needed
+      if (mergeStart !== mergeEnd) {
+        worksheet.mergeCells(
+          `${mergeStart}${signatureRow}:${mergeEnd}${signatureRow}`
+        );
+      }
+
+      // Style the signature space
+      const signatureCell = worksheet.getCell(`${mergeStart}${signatureRow}`);
+      signatureCell.font = { bold: true, size: 12 };
+      signatureCell.alignment = { horizontal: 'center', vertical: 'middle' };
+    });
+
+    // Add borders to signature section
+    for (let col = 1; col <= 8; col++) {
+      const cell = worksheet.getCell(signatureRow, col);
+      cell.border = {
+        top: { style: 'thin' },
+        left: { style: 'thin' },
+        bottom: { style: 'thin' },
+        right: { style: 'thin' },
+      };
+    }
+
+    // Set column widths - maintain same widths but in reverse order
+    const widths = [15, 15, 15, 15, 15, 10, 20, 8];
+    worksheet.columns.forEach((column, idx) => {
+      column.width = widths[idx];
+    });
+
+    // After all content is added, add thick outer border to the entire printable area
+    const lastContentRow = footerStartRow + 7; // This is the signature row
+    addThickOuterBorder('A1', `H${lastContentRow}`);
+
+    // Generate Excel file buffer
+    const excelBuffer = await workbook.xlsx.writeBuffer();
+
+    // Set response headers
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    );
+
+    const formattedDate = new Date(invoice.date)
+      .toLocaleDateString('en-GB')
+      .replace(/\//g, '-');
+    const safeContractorName = invoice.contractorName.replace(
+      /[^\x00-\x7F]/g,
+      ''
+    );
+    const filename = `${safeContractorName}_${formattedDate}.xlsx`;
+
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${filename}"; filename*=UTF-8''${encodeURIComponent(
+        filename
+      )}`
+    );
+
+    res.send(excelBuffer);
+  } catch (error) {
+    console.error('Excel generation error:', error);
+    return next(
+      new AppError('Failed to generate Excel file: ' + error.message, 500)
+    );
+  }
 });

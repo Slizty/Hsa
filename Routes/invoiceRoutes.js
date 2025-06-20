@@ -33,5 +33,7 @@ router.get(
   '/contractor/:contractorName',
   invoiceController.getContractorInvoices
 );
+// Generate Excel for invoice
+router.post('/generate-excel', invoiceController.generateExcel);
 
 module.exports = router;
