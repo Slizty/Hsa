@@ -1,0 +1,141 @@
+#print-modal .contractor-selection-item {
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  margin-bottom: 0.5rem;
+  overflow: hidden;
+}
+
+#print-modal .contractor-header {
+  background-color: #f5f5f5;
+  padding: 0.35rem 0.75rem;
+  border-bottom: 1px solid #ddd;
+}
+
+#print-modal .contractor-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  cursor: pointer;
+}
+
+#print-modal .contractor-name {
+  font-weight: 600;
+  flex: 1;
+}
+
+#print-modal .contractor-dues {
+  color: #666;
+}
+
+#print-modal .invoices-list {
+  padding: 0.25rem;
+  background-color: white;
+  max-height: 150px;
+  overflow-y: auto;
+}
+
+#print-modal .invoice-item {
+  border: 1px solid #eee;
+  border-radius: 2px;
+  margin-bottom: 2px;
+  transition: background-color 0.2s;
+}
+
+#print-modal .invoice-item:hover {
+  background-color: #f9f9f9;
+}
+
+#print-modal .invoice-checkbox {
+  display: block;
+  padding: 0.25rem 0.5rem;
+  cursor: pointer;
+}
+
+#print-modal .invoice-details {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-left: 1.25rem;
+  font-size: 0.85rem;
+  line-height: 1;
+}
+
+#print-modal .invoice-main {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  flex: 1;
+}
+
+#print-modal .invoice-date {
+  font-weight: 500;
+  min-width: 70px;
+}
+
+#print-modal .invoice-site {
+  color: #666;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 200px;
+}
+
+#print-modal .invoice-info {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  white-space: nowrap;
+}
+
+#print-modal .invoice-amount {
+  font-weight: 500;
+  color: #2e7d32;
+  min-width: 80px;
+  text-align: right;
+}
+
+#print-modal .invoice-status {
+  padding: 0.1rem 0.4rem;
+  border-radius: 10px;
+  font-size: 0.75rem;
+  text-transform: capitalize;
+  min-width: 55px;
+  text-align: center;
+}
+
+#print-modal .status-pending {
+  background-color: #fff3e0;
+  color: #e65100;
+}
+
+#print-modal .status-paid {
+  background-color: #e8f5e9;
+  color: #2e7d32;
+}
+
+#print-modal .status-cancelled {
+  background-color: #ffebee;
+  color: #c62828;
+}
+
+#print-modal .no-invoices {
+  color: #666;
+  text-align: center;
+  padding: 0.25rem;
+  font-style: italic;
+  font-size: 0.85rem;
+}
+
+/* Checkbox styling */
+#print-modal .invoice-checkbox input[type='checkbox'],
+#print-modal .contractor-checkbox input[type='checkbox'] {
+  width: 14px;
+  height: 14px;
+  margin-right: 6px;
+}
+
+/* Make sure long lists are scrollable */
+#print-modal .modal-body {
+  max-height: 70vh;
+  overflow-y: auto;
+}
