@@ -398,6 +398,8 @@ async function openViewInvoiceModal(invoiceId) {
 
     // Update modal content
     document.getElementById('detail-id').textContent = invoice._id;
+    document.getElementById('detail-invoice-number').textContent =
+      invoice.invoiceNumber || 'N/A';
     document.getElementById('detail-contractor').textContent =
       invoice.contractorName;
     document.getElementById('detail-site').textContent =

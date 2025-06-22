@@ -49,8 +49,14 @@ exports.createInvoice = catchAsync(async (req, res, next) => {
     return next(new AppError(`Contractor "${contractorName}" not found`, 404));
   }
 
+  // Get the next invoice number for this contractor+site combination
+  const invoiceNumber = await Invoice.getNextInvoiceNumber(
+    contractorName,
+    site
+  );
+
   // Create new invoice
-  const invoice = new Invoice({ contractorName, site });
+  const invoice = new Invoice({ contractorName, site, invoiceNumber });
 
   // Add each item to the invoice
   if (items && Array.isArray(items)) {
@@ -216,12 +222,6 @@ exports.generateExcel = catchAsync(async (req, res, next) => {
       new AppError(`Contractor "${invoice.contractorName}" not found`, 404)
     );
   }
-
-  const previousInvoicesCount = await Invoice.countDocuments({
-    contractorName: invoice.contractorName,
-    date: { $lt: invoice.date },
-  });
-  const invoiceNumber = previousInvoicesCount + 1;
 
   const toArabicNumerals = (num) => {
     if (num === undefined || num === null) return '';
@@ -390,8 +390,9 @@ exports.generateExcel = catchAsync(async (req, res, next) => {
 
     // Invoice number - centered alignment
     worksheet.mergeCells(`F${detailsStartRow}:F${detailsStartRow}`);
-    worksheet.getCell(`F${detailsStartRow}`).value =
-      toArabicNumerals(invoiceNumber);
+    worksheet.getCell(`F${detailsStartRow}`).value = toArabicNumerals(
+      invoice.invoiceNumber
+    );
     worksheet.getCell(`F${detailsStartRow}`).alignment = {
       horizontal: 'center',
       vertical: 'middle',
@@ -460,10 +461,10 @@ exports.generateExcel = catchAsync(async (req, res, next) => {
     const headerRow = 8;
     const headers = [
       'القيمة الإجمالية',
-      'الكمية',
+      'الإجمالي',
+      'الحالي',
       'السعر',
       'السابق',
-      'كميات عقد المقاول',
       'الوحدة',
       'بيان الأعمال',
       'م',
@@ -475,21 +476,67 @@ exports.generateExcel = catchAsync(async (req, res, next) => {
       styleBorderedCell(cell, true);
     });
 
+    // Get previous invoices for the same contractor and site with lower invoice numbers
+    const previousInvoices = await Invoice.find({
+      contractorName: invoice.contractorName,
+      site: invoice.site,
+      invoiceNumber: { $lt: invoice.invoiceNumber },
+    });
+
+    // Calculate previous amounts for each equipment
+    const previousAmounts = {};
+    previousInvoices.forEach((prevInvoice) => {
+      prevInvoice.items.forEach((item) => {
+        previousAmounts[item.equipmentName] =
+          (previousAmounts[item.equipmentName] || 0) + item.amount;
+      });
+    });
+
+    // Create a map of equipment prices from contractor's equipment list
+    const equipmentPrices = {};
+    contractor.equipment.forEach((eq) => {
+      equipmentPrices[eq.name] = eq.type === 'equipment' ? eq.daily : eq.price;
+    });
+
+    // Create a set of all equipment names (current and previous)
+    const allEquipment = new Set([
+      ...invoice.items.map((item) => item.equipmentName),
+      ...Object.keys(previousAmounts),
+    ]);
+
     // Add items - mirrored order
     let currentRow = headerRow + 1;
-    if (invoice.items && Array.isArray(invoice.items)) {
-      invoice.items.forEach((item, index) => {
+
+    // Convert set to array and sort for consistent ordering
+    let grandTotal = 0; // Track the sum of all totals
+
+    Array.from(allEquipment)
+      .sort()
+      .forEach((equipmentName, index) => {
+        const currentItem = invoice.items.find(
+          (item) => item.equipmentName === equipmentName
+        );
         const row = worksheet.getRow(currentRow);
 
+        // Calculate amounts
+        const currentAmount = currentItem ? currentItem.amount : 0;
+        const previousAmount = previousAmounts[equipmentName] || 0;
+        const totalAmount = currentAmount + previousAmount;
+        const price = equipmentPrices[equipmentName] || 0;
+        const total = totalAmount * price;
+
+        // Add to grand total
+        grandTotal += total;
+
         // Fill cells in mirrored order
-        row.getCell(1).value = formatNumber(item.totalPrice);
-        row.getCell(2).value = item.amount;
-        row.getCell(3).value = formatNumber(item.unitPrice || 0);
-        row.getCell(4).value = ''; // السابق
-        row.getCell(5).value = ''; // كميات عقد المقاول
+        row.getCell(1).value = formatNumber(total); // Total (Total amount × Price)
+        row.getCell(2).value = totalAmount || ''; // Total amount (Current + Previous)
+        row.getCell(3).value = currentItem ? currentItem.amount : ''; // Current
+        row.getCell(4).value = formatNumber(price); // Price (always show)
+        row.getCell(5).value = previousAmount || ''; // Previous
         row.getCell(6).value = ''; // الوحدة
-        row.getCell(7).value = item.equipmentName;
-        row.getCell(8).value = index + 1;
+        row.getCell(7).value = equipmentName; // Equipment name
+        row.getCell(8).value = index + 1; // Index
 
         // Style all cells in the row
         for (let i = 1; i <= 8; i++) {
@@ -498,7 +545,6 @@ exports.generateExcel = catchAsync(async (req, res, next) => {
 
         currentRow++;
       });
-    }
 
     // Total row - mirrored
     const totalRow = currentRow + 1;
@@ -508,7 +554,7 @@ exports.generateExcel = catchAsync(async (req, res, next) => {
     styleBorderedCell(totalLabelCell, true);
 
     const totalAmountCell = worksheet.getCell(`A${totalRow}`);
-    totalAmountCell.value = formatNumber(invoice.totalAmount);
+    totalAmountCell.value = formatNumber(grandTotal); // Use the calculated grand total
     styleBorderedCell(totalAmountCell, true);
 
     // Footer section - mirrored

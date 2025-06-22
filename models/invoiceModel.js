@@ -11,6 +11,10 @@ const invoiceSchema = new mongoose.Schema({
     required: true,
     default: ' ',
   },
+  invoiceNumber: {
+    type: Number,
+    required: true,
+  },
   date: {
     type: Date,
     default: Date.now,
@@ -55,6 +59,20 @@ const invoiceSchema = new mongoose.Schema({
     default: 'pending',
   },
 });
+
+// Static method to get next invoice number for a contractor+site combination
+invoiceSchema.statics.getNextInvoiceNumber = async function (
+  contractorName,
+  site
+) {
+  const latestInvoice = await this.findOne(
+    { contractorName, site },
+    { invoiceNumber: 1 },
+    { sort: { invoiceNumber: -1 } }
+  );
+
+  return latestInvoice ? latestInvoice.invoiceNumber + 1 : 1;
+};
 
 // Middleware to fetch contractor data and validate items before saving
 invoiceSchema.pre('save', async function (next) {
