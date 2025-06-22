@@ -504,7 +504,7 @@ exports.generateExcel = catchAsync(async (req, res, next) => {
     const totalRow = currentRow + 1;
     worksheet.mergeCells(`B${totalRow}:H${totalRow}`);
     const totalLabelCell = worksheet.getCell(`B${totalRow}`);
-    totalLabelCell.value = 'المستحق صرفه';
+    totalLabelCell.value = ' الإجمالي';
     styleBorderedCell(totalLabelCell, true);
 
     const totalAmountCell = worksheet.getCell(`A${totalRow}`);
