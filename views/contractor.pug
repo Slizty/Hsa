@@ -3,13 +3,13 @@ extends layout
 block content
   .container
     .sidebar
-      button#view-all-btn.sidebar-btn.active جميع المقاولون
+      button#view-all-btn.sidebar-btn.active عرض المقاولين 
       button#add-contractor-btn.sidebar-btn اضافة مقاول
       button#print-btn.primary-btn طباعة الإلتزامات
     .content
       // Contractors List View
       #contractors-list.panel.active
-        h2 All Contractors
+        h2 المقاولون
         .search-container
           input#search-contractor(
             placeholder="...بحث" 
@@ -20,46 +20,45 @@ block content
           .loading Loading contractors...
       // Add/Edit Contractor Form
       #contractor-form-panel.panel
-        h2#form-title Add New Contractor
+        h2#form-title أضافة مقاول جديد
         form#contractor-form
           input#contractor-id(type="hidden")
           .form-group
-            label(for="contractor-name") Name:
+            label(for="contractor-name") : الإسم
             input#contractor-name(
               required="" 
               type="text"
               )
           .form-group
-            label(for="contractor-dues") Dues:
+            label(for="contractor-dues") : المستحقات 
             input#contractor-dues(
               step="0.01" 
               min="0" 
               value="0" 
               type="number"
               )
-          h3 Equipment
+          h3 المعدات \ التوريدات
           #equipment-list
             // Equipment items will be added here
-          button#add-equipment-btn.secondary-btn(type="button") + Add Equipment
+          button#add-equipment-btn.secondary-btn(type="button") + اضافة
           .form-actions
-            button#cancel-btn.secondary-btn(type="button") Cancel
-            button.primary-btn(type="submit") Save Contractor
+            button#cancel-btn.secondary-btn(type="button") إلغاء
+            button.primary-btn(type="submit") حفظ المقاول
       // Contractor Details View
       #contractor-details.panel
         .details-header
           h2#detail-contractor-name
           .details-actions
-            button#edit-contractor-btn.secondary-btn Edit
-            button#delete-contractor-btn.danger-btn Delete
+            button#edit-contractor-btn.secondary-btn تعديل
+            button#delete-contractor-btn.danger-btn حذف
         .details-content
           p
-            strong Created:
+            strong تاريخ الإنشاء: 
             span#detail-created
           p
-            strong Dues:
-            | $
+            strong  المستحقات: 
             span#detail-dues
-          h3 Equipment
+          h3 المعدات \ التوريدات
           #detail-equipment.equipment-table
             // Equipment details will be loaded here
 
@@ -69,18 +68,18 @@ block modals
     .equipment-item
       .form-row
         .form-group
-          label Name:
+          label : الاسم
           input.equipment-name(
             required="" 
             type="text"
             )
         .form-group
-          label Type:
+          label : النوع
           select.equipment-type(required="")
-            option(value="equipment") Equipment
-            option(value="resource") Resource
+            option(value="equipment") معدة
+            option(value="resource") توريد
         .form-group.rate-field
-          label.rate-label Daily Rate:
+          label.rate-label : يومية 
           input.equipment-rate(
             required="" 
             step="0.01" 
@@ -88,28 +87,28 @@ block modals
             type="number"
             )
         .form-action
-          button.remove-equipment-btn.danger-btn(type="button") Remove
+          button.remove-equipment-btn.danger-btn(type="button") إزالة
 
   // Equipment Edit Modal (new)
   #equipment-edit-modal.modal
     .modal-content
       span.close-modal ×
-      h3 Edit Equipment
+      h3 تعديل
       form#equipment-edit-form.equipment-edit-form
         input#edit-equipment-index(type="hidden")
         .form-group
-          label(for="edit-equipment-name") Name:
+          label(for="edit-equipment-name") : الإسم
           input#edit-equipment-name.equipment-name(
             required="" 
             type="text"
           )
         .form-group
-          label(for="edit-equipment-type") Type:
+          label(for="edit-equipment-type") : النوع
           select#edit-equipment-type.equipment-type(required="")
-            option(value="equipment") Equipment
-            option(value="resource") Resource
+            option(value="equipment") معدة
+            option(value="resource") توريد
         .form-group.rate-field
-          label#edit-rate-label.rate-label Daily Rate:
+          label#edit-rate-label.rate-label : يومية 
           input#edit-equipment-rate.equipment-rate(
             required="" 
             step="0.01" 
@@ -117,18 +116,18 @@ block modals
             type="number"
           )
         .modal-actions
-          button.secondary-btn(type="button")#cancel-equipment-edit Cancel
-          button.primary-btn(type="submit") Save Changes
+          button.secondary-btn(type="button")#cancel-equipment-edit إلغاء
+          button.primary-btn(type="submit") حفظ التعديلات
 
   // Modal Dialog
   #modal.modal
     .modal-content
       span.close-modal ×
-      h3#modal-title Confirmation
-      p#modal-message Are you sure you want to proceed?
+      h3#modal-title تأكيد
+      p#modal-message هل أنت متأكد من المتابعة؟
       .modal-actions
-        button#modal-cancel.secondary-btn Cancel
-        button#modal-confirm.primary-btn Confirm
+        button#modal-cancel.secondary-btn إلغاء
+        button#modal-confirm.primary-btn تأكيد
 
   //Print Modal
   #print-modal.modal.large-modal
@@ -136,36 +135,36 @@ block modals
       .modal-header
         h2 
           i.fas.fa-file-excel.text-primary
-          | Generate Report
+          | إنشاء التقرير
         span#close-print-modal.close ×
       .modal-body
         .print-instructions
-          p.mb-3 Select contractors and their receipts to include in the report:
-          .alert.info-alert
+          p.mb-2 .حدد المقاولين والالتزامات التي تريد تضمينها في التقرير
+          p.mb-3
             i.fas.fa-info-circle
-            | You can select multiple contractors and receipts. The report will include all selected items.
+            |  يمكنك تحديد المقاولين والالتزامات المختلفة. سيتم تضمين جميع العناصر المحددة.
         #contractors-selection.contractors-selection
           // Contractors will be loaded here dynamically
         #print-summary.print-summary.hidden
-          h3 Report Summary
+          h3 ملخص التقرير
           .summary-content
             p
-              span Total Contractors: 
+              span : المقاولون 
               span#total-contractors-selected 0
             p
-              span Total Receipts: 
+              span : الالتزامات 
               span#total-receipts-selected 0
             p
-              span Total Amount: 
+              span : المبلغ الإجمالي 
               span#total-amount-selected ₹0.00
       .modal-footer
         .modal-actions
           button#cancel-print-btn.secondary-btn
             i.fas.fa-times
-            | Cancel
+            | إلغاء
           button#generate-excel-btn.primary-btn
             i.fas.fa-file-download
-            | Generate Excel
+            | إنشاء التقرير
 
   // Delete Confirmation Modal
   #delete-confirmation-modal.modal
@@ -173,11 +172,11 @@ block modals
       span.close ×
       h2 
         i.fas.fa-exclamation-triangle.warning-icon
-        | Confirm Delete
-      p#delete-message Are you sure you want to delete this contractor? This action cannot be undone.
+        | تأكيد الحذف
+      p#delete-message هل أنت متأكد من حذف هذا المقاول؟ لا يمكن التراجع عن هذا الإجراء.
       .modal-actions
-        button#confirm-delete-btn.danger-btn Delete
-        button#cancel-delete-btn.secondary-btn Cancel
+        button#confirm-delete-btn.danger-btn حذف
+        button#cancel-delete-btn.secondary-btn إلغاء
 
   // Equipment Delete Confirmation Modal
   #delete-equipment-confirmation-modal.modal
@@ -185,11 +184,11 @@ block modals
       span.close ×
       h2 
         i.fas.fa-exclamation-triangle.warning-icon
-        | Confirm Delete Equipment
-      p#delete-equipment-message Are you sure you want to delete this equipment? This action cannot be undone.
+        | تأكيد حذف المعدة
+      p#delete-equipment-message هل أنت متأكد من حذف هذه المعدة؟ لا يمكن التراجع عن هذا الإجراء.
       .modal-actions
-        button#confirm-delete-equipment-btn.danger-btn Delete
-        button#cancel-delete-equipment-btn.secondary-btn Cancel
+        button#confirm-delete-equipment-btn.danger-btn حذف
+        button#cancel-delete-equipment-btn.secondary-btn إلغاء
 
 block scripts
   script(src="/js/contractorScript.js")

@@ -162,8 +162,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
       card.innerHTML = `
                 <h3>${contractor.name}</h3>
-                <p><strong>Dues:</strong> $${contractor.dues.toFixed(2)}</p>
-                <p><strong>Equipment:</strong> ${equipmentCount}</p>
+                <p><strong>المستحقات:</strong> ${contractor.dues.toFixed(2)}</p>
+                <p><strong>المعدات / التوريدات:</strong> ${equipmentCount}</p>
                 <div class="equipment-badges">
                     ${
                       contractor.equipment
@@ -233,22 +233,22 @@ document.addEventListener('DOMContentLoaded', function () {
     const detailEquipment = document.getElementById('detail-equipment');
     detailEquipment.innerHTML = `
             <div class="equipment-table-row equipment-table-header">
-                <div>Name</div>
-                <div>Type</div>
-                <div>Rate</div>
+                <div>الاسم</div>
+                <div>النوع</div>
+                <div>اليومية / السعر</div>
             </div>
         `;
 
     if (contractor.equipment && contractor.equipment.length > 0) {
       contractor.equipment.forEach((item, index) => {
         const rate = item.type === 'equipment' ? item.daily : item.price;
-        const rateLabel = item.type === 'equipment' ? 'Daily Rate' : 'Price';
+        const rateLabel = item.type === 'equipment' ? 'يومية' : 'السعر';
 
         const row = document.createElement('div');
         row.className = 'equipment-table-row';
         row.innerHTML = `
                     <div>${item.name}</div>
-                    <div>${item.type}</div>
+                    <div>${item.type === 'equipment' ? 'معدة' : 'توريد'}</div>
                     <div>$${
                       rate ? rate.toFixed(2) : '0.00'
                     } <small>(${rateLabel})</small></div>
@@ -257,7 +257,7 @@ document.addEventListener('DOMContentLoaded', function () {
         // Add edit button for each equipment item
         const editBtn = document.createElement('button');
         editBtn.className = 'equipment-edit-btn';
-        editBtn.textContent = 'Edit';
+        editBtn.textContent = 'تعديل';
         editBtn.onclick = (e) => {
           e.stopPropagation();
           showEquipmentEditModal(contractor._id, index, item);
@@ -285,10 +285,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // Update rate label and value based on type
     if (equipment.type === 'equipment') {
-      editRateLabel.textContent = 'Daily Rate:';
+      editRateLabel.textContent = ': اليومية';
       editEquipmentRate.value = equipment.daily || 0;
     } else {
-      editRateLabel.textContent = 'Price:';
+      editRateLabel.textContent = ': السعر';
       editEquipmentRate.value = equipment.price || 0;
     }
 
@@ -309,9 +309,8 @@ document.addEventListener('DOMContentLoaded', function () {
     const updatedEquipment = {
       name: editEquipmentName.value,
       type: editEquipmentType.value,
-      [editEquipmentType.value === 'equipment' ? 'daily' : 'price']: parseFloat(
-        editEquipmentRate.value
-      ),
+      [editEquipmentType.value === 'equipment' ? 'اليومية' : 'السعر']:
+        parseFloat(editEquipmentRate.value),
     };
 
     try {
@@ -344,7 +343,7 @@ document.addEventListener('DOMContentLoaded', function () {
   // Update editEquipmentType change handler
   editEquipmentType.addEventListener('change', function () {
     editRateLabel.textContent =
-      this.value === 'equipment' ? 'Daily Rate:' : 'Price:';
+      this.value === 'equipment' ? ': اليومية' : ': السعر';
   });
 
   /**
@@ -353,8 +352,8 @@ document.addEventListener('DOMContentLoaded', function () {
   function confirmDeleteContractor() {
     if (!currentContractor) return;
 
-    modalTitle.textContent = 'Delete Contractor';
-    modalMessage.textContent = `Are you sure you want to delete ${currentContractor.name}? This action cannot be undone.`;
+    modalTitle.textContent = 'حذف المقاول ';
+    modalMessage.textContent = `هل أنت متأكد من حذف ${currentContractor.name}؟ لا يمكن التراجع عن هذا الإجراء.`;
 
     modalConfirmBtn.onclick = () => deleteContractor(currentContractor._id);
     openModal();
@@ -372,16 +371,16 @@ document.addEventListener('DOMContentLoaded', function () {
         }
       );
 
-      if (!response.ok) throw new Error('Failed to delete contractor');
+      if (!response.ok) throw new Error('تعذر حذف المقاول');
 
       closeModal();
       showContractorsList();
       loadContractors();
-      showMessage('Contractor successfully deleted', 'success');
+      showMessage('تم حذف المقاول بنجاح', 'نجاح');
     } catch (error) {
       console.error('Error deleting contractor:', error);
       closeModal();
-      showMessage('Failed to delete contractor. Please try again.');
+      showMessage('تعذر حذف المقاول. يرجى المحاولة مرة أخرى.');
     }
   }
 
@@ -398,7 +397,7 @@ document.addEventListener('DOMContentLoaded', function () {
    * Show the edit form for a contractor
    */
   function showEditContractorForm(contractor) {
-    formTitle.textContent = `Edit ${contractor.name}`;
+    formTitle.textContent = `تعديل ${contractor.name}`;
     contractorIdInput.value = contractor._id;
     contractorNameInput.value = contractor.name;
     contractorDuesInput.value = contractor.dues;
@@ -487,19 +486,11 @@ document.addEventListener('DOMContentLoaded', function () {
 
       // Reload the contractors list
       loadContractors();
-      showMessage(
-        `Contractor successfully ${isEdit ? 'updated' : 'created'}`,
-        'success'
-      );
+      showMessage(`تم ${isEdit ? 'تعديل' : 'إنشاء'} المقاول بنجاح`, 'success');
     } catch (error) {
-      console.error(
-        `Error ${isEdit ? 'updating' : 'creating'} contractor:`,
-        error
-      );
+      console.error(`تعذر ${isEdit ? 'تعديل' : 'إنشاء'} المقاول:`, error);
       showMessage(
-        `Failed to ${
-          isEdit ? 'update' : 'create'
-        } contractor. Please try again.`
+        `تعذر ${isEdit ? 'تعديل' : 'إنشاء'} المقاول. يرجى المحاولة مرة أخرى.`
       );
     }
   }
@@ -520,10 +511,10 @@ document.addEventListener('DOMContentLoaded', function () {
       const rateLabel = equipmentItem.querySelector('.rate-label');
 
       if (existingItem.type === 'equipment') {
-        rateLabel.textContent = 'Daily Rate:';
+        rateLabel.textContent = ': اليومية';
         rateInput.value = existingItem.daily || 0;
       } else {
-        rateLabel.textContent = 'Price:';
+        rateLabel.textContent = ': السعر';
         rateInput.value = existingItem.price || 0;
       }
 
@@ -540,7 +531,7 @@ document.addEventListener('DOMContentLoaded', function () {
       const rateLabel = e.target
         .closest('.equipment-item')
         .querySelector('.rate-label');
-      rateLabel.textContent = type === 'equipment' ? 'Daily Rate:' : 'Price:';
+      rateLabel.textContent = type === 'equipment' ? ': اليومية' : ': السعر';
     });
 
     // Add event listener for remove button
@@ -576,7 +567,7 @@ document.addEventListener('DOMContentLoaded', function () {
    * Show add contractor form
    */
   function showAddContractorForm() {
-    formTitle.textContent = 'Add New Contractor';
+    formTitle.textContent = 'اضافة مقاول جديد';
     contractorForm.reset();
     contractorIdInput.value = '';
     equipmentList.innerHTML = '';
@@ -681,7 +672,7 @@ document.addEventListener('DOMContentLoaded', function () {
    */
   function closeModal() {
     modal.style.display = 'none';
-    modalMessage.innerHTML = 'Are you sure you want to proceed?';
+    modalMessage.innerHTML = 'هل أنت متأكد من المتابعة؟';
   }
 
   // Delete confirmation handlers
@@ -698,7 +689,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
       if (!response.ok) {
         const errorData = await response.json();
-        throw new Error(errorData.message || 'Failed to delete contractor');
+        throw new Error(errorData.message || 'تعذر حذف المقاول');
       }
 
       // Close modals and refresh
@@ -706,7 +697,7 @@ document.addEventListener('DOMContentLoaded', function () {
       viewContractorModal.style.display = 'none';
       await loadContractors();
 
-      showNotification('Contractor deleted successfully', 'success');
+      showNotification('تم حذف المقاول بنجاح', 'نجاح');
     } catch (error) {
       console.error('Error deleting contractor:', error);
       showNotification(error.message, 'error');
@@ -726,14 +717,14 @@ document.addEventListener('DOMContentLoaded', function () {
 
       if (!response.ok) {
         const errorData = await response.json();
-        throw new Error(errorData.message || 'Failed to delete equipment');
+        throw new Error(errorData.message || 'تعذر حذف المعدة');
       }
 
       // Close modal and refresh
       deleteEquipmentConfirmationModal.style.display = 'none';
       await loadContractorDetails(currentContractor._id);
 
-      showNotification('Equipment deleted successfully', 'success');
+      showNotification('تم حذف المعدة بنجاح', 'نجاح');
     } catch (error) {
       console.error('Error deleting equipment:', error);
       showNotification(error.message, 'error');

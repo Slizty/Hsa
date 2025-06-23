@@ -7,29 +7,29 @@ block additionalStyles
 block content
   .container
     .sidebar
-      button#view-all-btn.sidebar-btn.active View All Invoices
-      button#new-invoice-btn.sidebar-btn Create New Invoice
-      button#print-btn.primary-btn Print Report
+      button#view-all-btn.sidebar-btn.active جميع المستخلصات
+      button#new-invoice-btn.sidebar-btn انشاء مستخلص
+      button#print-btn.primary-btn طباعة مستخلص
     .content
       // Invoices List View
       #invoices-list.panel.active
-        h2 All Invoices
+        h2 جميع المستخلصات
         .search-container
           input#search-input(
-            placeholder="Search by contractor..." 
+            placeholder="...بحث" 
             type="text"
           )
-          button#search-btn Search
+          button#search-btn بحث
         .table-container
           table#invoices-table
             thead
               tr
-                th Contractor
-                th Site
-                th Date
-                th Total Amount
-                th Status
-                th Actions
+                th المقاول
+                th الموقع
+                th التاريخ
+                th الإجمالي
+                th الحالة
+                th الإجراءات
             tbody#invoices-body
               // Invoice rows will be added here dynamically
       
@@ -38,95 +38,95 @@ block modals
   #invoice-modal.modal
     .modal-content
       span.close ×
-      h2#modal-title Create New Invoice
+      h2#modal-title انشاء مستخلص
       form#invoice-form
         .form-group
-          label(for="contractor-select") Contractor:
+          label(for="contractor-select") المقاول:
           select#contractor-select(required="")
-            option(value="") Select a contractor
+            option(value="") المقاول
             // Contractors will be loaded dynamically
         .form-group
-          label(for="site-input") Site:
+          label(for="site-input") الموقع:
           input#site-input(
             type="text"
-            placeholder="Enter site location"
+            placeholder="ادخل الموقع"
             required=""
           )
         #items-container
-          h3 Items
+          h3 البنود
           #items-list.items-list
             // Items will be added here dynamically
           .form-row
             .form-group
-              label(for="equipment-select") Equipment:
+              label(for="equipment-select") المعدات:
               select#equipment-select
-                option(value="") Select equipment
+                option(value="") المعدات
                 // Equipment will be loaded dynamically based on selected contractor
             .form-group
-              label(for="amount-input") Amount:
+              label(for="amount-input") الكمية:
               input#amount-input(
                 value="1" 
                 min="1" 
                 type="number"
               )
-            button#add-item-btn.secondary-btn(type="button") Add Item
+            button#add-item-btn.secondary-btn(type="button") اضافة بند
         .invoice-total
-          span Total Amount:
+          span الإجمالي:
           span#total-amount 0.00
         .form-actions
-          button#save-invoice-btn.primary-btn(type="submit") Save Invoice
-          button#cancel-btn.secondary-btn(type="button") Cancel
+          button#save-invoice-btn.primary-btn(type="submit") حفظ المستخلص
+          button#cancel-btn.secondary-btn(type="button") إلغاء
           
   // View Invoice Modal
   #view-invoice-modal.modal
     .modal-content
       span.close ×
-      h2 Invoice Details
+      h2 تفاصيل المستخلص
       .invoice-details
         .detail-row
-          span.label Invoice ID:
+          span.label المستخلص ID:
           span#detail-id
         .detail-row
-          span.label Invoice Number:
+          span.label رقم المستخلص:
           span#detail-invoice-number
         .detail-row
-          span.label Contractor:
+          span.label المقاول:
           span#detail-contractor
         .detail-row
-          span.label Site:
+          span.label الموقع:
           span#detail-site
         .detail-row
-          span.label Date:
+          span.label التاريخ:
           span#detail-date
         .detail-row
-          span.label Status:
+          span.label الحالة:
           span#detail-status
-        h3 Items
+        h3 البنود
         .table-container
           table#detail-items-table
             thead
               tr
-                th Equipment
-                th Type
-                th Amount
-                th Unit Price
-                th Total Price
-                th Actions
+                th المعدات
+                th النوع
+                th الكمية
+                th سعر الوحدة
+                th السعر الإجمالي
+                th الإجراءات
             tbody#detail-items-body
               // Items will be added here dynamically
         .detail-row.total
-          span.label Total Amount:
+          span.label الإجمالي:
           span#detail-total
         .status-update
-          label(for="status-select") Update Status:
+          label(for="status-select") تحديث الحالة:
           select#status-select
-            option(value="pending") Pending
-            option(value="paid") Paid
-            option(value="cancelled") Cancelled
-          button#update-status-btn.secondary-btn Update
+            option(value="pending") قيد الانتظار
+            option(value="paid") مدفوع
+            option(value="cancelled") ملغي
+          button#update-status-btn.secondary-btn تحديث
         .detail-actions
-          button#close-detail-btn.secondary-btn Close
-          button#delete-invoice-btn.danger-btn Delete Invoice
+          button#close-detail-btn.secondary-btn إغلاق
+          button#delete-invoice-btn.danger-btn مسح المستخلص
 
   // Delete Confirmation Modal
   #delete-confirmation-modal.modal
@@ -134,14 +134,14 @@ block modals
       span.close ×
       h2 
         i.fas.fa-exclamation-triangle.warning-icon
-        | Confirm Delete
-      p#delete-message Are you sure you want to delete this invoice? This action cannot be undone.
+        | تأكيد المسح
+      p#delete-message هل أنت متأكد أنك تريد حذف هذا المستخلص؟ لا يمكن التراجع عن هذا الإجراء
       .form-group
         input#subtract-dues(type="checkbox" checked)
-        label(for="subtract-dues") Subtract invoice amount from contractor's dues
+        label(for="subtract-dues") خصم مستحقات المقاول
       .modal-actions
-        button#confirm-delete-btn.danger-btn Delete
-        button#cancel-delete-btn.secondary-btn Cancel
+        button#confirm-delete-btn.danger-btn مسح
+        button#cancel-delete-btn.secondary-btn إلغاء
 
   // Item Delete Confirmation Modal
   #delete-item-confirmation-modal.modal
@@ -149,11 +149,11 @@ block modals
       span.close ×
       h2 
         i.fas.fa-exclamation-triangle.warning-icon
-        | Confirm Delete Item
-      p#delete-item-message Are you sure you want to remove this item? This action cannot be undone.
+        | تأكيد مسح البند
+      p#delete-item-message هل أنت متأكد من حذف هذا البند؟ لا يمكن التراجع عن هذا الإجراء
       .modal-actions
-        button#confirm-delete-item-btn.danger-btn Delete
-        button#cancel-delete-item-btn.secondary-btn Cancel
+        button#confirm-delete-item-btn.danger-btn مسح
+        button#cancel-delete-item-btn.secondary-btn إلغاء
 
   //Print Modal
   #print-modal.modal.large-modal
@@ -161,33 +161,33 @@ block modals
       .modal-header
         h2 
           i.fas.fa-file-excel.text-primary
-          | Generate Invoice Report
+          | طباعة المستخلص
         span#close-print-modal.close ×
       .modal-body
         .print-instructions
-          p.mb-3 Select invoices to include in the report:
+          p.mb-3 اختر المستخلصات للطباعة
           .alert.info-alert
             i.fas.fa-info-circle
-            | You can select multiple invoices. The report will include all selected items.
+            | يمكنك تحديد اكثر من مستخلص
         #invoices-selection.invoices-selection
           // Invoices will be loaded here dynamically
         #print-summary.print-summary.hidden
-          h3 Report Summary
+          h3 الموجز
           .summary-content
             p
-              span Total Invoices: 
+              span إجمالي المستخلصات:
               span#total-invoices-selected 0
             p
-              span Total Amount: 
+              span الإجمالي:
               span#total-amount-selected ₹0.00
       .modal-footer
         .modal-actions
           button#cancel-print-btn.secondary-btn
             i.fas.fa-times
-            | Cancel
+            | إلغاء
           button#generate-excel-btn.primary-btn
             i.fas.fa-file-download
-            | Generate Excel
+            | طباعة
 
 block scripts
   script(src="/js/invoiceScript.js")
