@@ -23,15 +23,15 @@ html(lang="en")
       nav.main-nav
         ul.nav-tabs
           li.nav-item
-            a.nav-link(href="/hsa/contractor" class=currentPage === 'contractors' ? 'active' : '') Contractors
+            a.nav-link(href="/hsa/contractor" class=currentPage === 'contractors' ? 'active' : '') المقاولون
           li.nav-item
-            a.nav-link(href="/hsa/invoice" class=currentPage === 'invoices' ? 'active' : '') Invoices
+            a.nav-link(href="/hsa/invoice" class=currentPage === 'invoices' ? 'active' : '') المستخلصات
           li.nav-item
-            a.nav-link(href="/hsa/receipt" class=currentPage === 'receipts' ? 'active' : '') Receipts
+            a.nav-link(href="/hsa/receipt" class=currentPage === 'receipts' ? 'active' : '') الالتزامات
           li.nav-item.user-admin-only
             a.nav-link(href="/hsa/user" class=currentPage === 'users' ? 'active' : '') Users
           li.nav-item.logout-item
-            a.nav-link#logoutBtn(href="#") Logout
+            a.nav-link#logoutBtn(href="#") تسجيل الخروج
     main
       block content
     
