@@ -3,16 +3,16 @@ extends layout
 block content
   .container
     .sidebar
-      button#view-all-btn.sidebar-btn.active View All Contractors
-      button#add-contractor-btn.sidebar-btn Add New Contractor
-      button#print-btn.primary-btn Print Report
+      button#view-all-btn.sidebar-btn.active جميع المقاولون
+      button#add-contractor-btn.sidebar-btn اضافة مقاول
+      button#print-btn.primary-btn طباعة الإلتزامات
     .content
       // Contractors List View
       #contractors-list.panel.active
         h2 All Contractors
         .search-container
           input#search-contractor(
-            placeholder="Search contractors..." 
+            placeholder="...بحث" 
             type="text"
             )
         #contractors-container.contractors-container
