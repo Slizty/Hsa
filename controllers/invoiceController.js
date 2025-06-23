@@ -463,8 +463,8 @@ exports.generateExcel = catchAsync(async (req, res, next) => {
       'القيمة الإجمالية',
       'الإجمالي',
       'الحالي',
-      'السعر',
       'السابق',
+      'السعر',
       'الوحدة',
       'بيان الأعمال',
       'م',
@@ -528,12 +528,12 @@ exports.generateExcel = catchAsync(async (req, res, next) => {
         // Add to grand total
         grandTotal += total;
 
-        // Fill cells in mirrored order
+        // Fill cells in order
         row.getCell(1).value = formatNumber(total); // Total (Total amount × Price)
         row.getCell(2).value = totalAmount || ''; // Total amount (Current + Previous)
         row.getCell(3).value = currentItem ? currentItem.amount : ''; // Current
-        row.getCell(4).value = formatNumber(price); // Price (always show)
-        row.getCell(5).value = previousAmount || ''; // Previous
+        row.getCell(4).value = previousAmount || ''; // Previous
+        row.getCell(5).value = formatNumber(price); // Price (always show)
         row.getCell(6).value = ''; // الوحدة
         row.getCell(7).value = equipmentName; // Equipment name
         row.getCell(8).value = index + 1; // Index
