@@ -1,13 +1,6 @@
 // Receipt Management JavaScript
 
 document.addEventListener('DOMContentLoaded', function () {
-  // Status translations
-  const statusTranslations = {
-    pending: 'قيد الانتظار',
-    paid: 'مدفوع',
-    cancelled: 'ملغي',
-  };
-
   // DOM Elements
   const viewAllBtn = document.getElementById('view-all-btn');
   const newReceiptBtn = document.getElementById('new-receipt-btn');
@@ -244,7 +237,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!receipts || receipts.length === 0) {
       const tr = document.createElement('tr');
       tr.innerHTML =
-        '<td colspan="6" style="text-align: center;">لا توجد التزامات</td>';
+        '<td colspan="6" style="text-align: center;">No receipts found</td>';
       tbody.appendChild(tr);
       return;
     }
@@ -262,8 +255,8 @@ document.addEventListener('DOMContentLoaded', function () {
         <td>₹${receipt.paidAmount.toFixed(2)}</td>
         <td>₹${outstanding.toFixed(2)}</td>
         <td>
-          <button class="view-btn" data-id="${receipt._id}">عرض</button>
-          <button class="delete-btn" data-id="${receipt._id}">مسح</button>
+          <button class="view-btn" data-id="${receipt._id}">View</button>
+          <button class="delete-btn" data-id="${receipt._id}">Delete</button>
         </td>
       `;
 
@@ -357,7 +350,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!invoices || invoices.length === 0) {
       const tr = document.createElement('tr');
       tr.innerHTML =
-        '<td colspan="5" style="text-align: center;">لا توجد مستخلصات لهذه الفترة</td>';
+        '<td colspan="5" style="text-align: center;">No invoices found for this period</td>';
       tbody.appendChild(tr);
       return;
     }
@@ -381,7 +374,7 @@ document.addEventListener('DOMContentLoaded', function () {
       statusOptions.forEach((status) => {
         const option = document.createElement('option');
         option.value = status;
-        option.textContent = statusTranslations[status] || status;
+        option.textContent = status.charAt(0).toUpperCase() + status.slice(1);
         if (status === invoice.status) {
           option.selected = true;
         }
@@ -399,7 +392,9 @@ document.addEventListener('DOMContentLoaded', function () {
         <td>₹${invoice.totalAmount.toFixed(2)}</td>
         <td class="status-cell"></td>
         <td>
-          <button class="view-invoice-btn" data-id="${invoice._id}">عرض</button>
+          <button class="view-invoice-btn" data-id="${
+            invoice._id
+          }">View</button>
         </td>
       `;
 
@@ -594,7 +589,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const endDate = new Date(endDateInput.value);
 
     if (startDate >= endDate) {
-      showNotification('يجب أن يكون تاريخ النهاية بعد تاريخ البداية', 'error');
+      showNotification('End date must be after start date', 'error');
       return;
     }
 
@@ -622,7 +617,7 @@ document.addEventListener('DOMContentLoaded', function () {
         return response.json();
       })
       .then((data) => {
-        showNotification('تم إنشاء الالتزام بنجاح', 'success');
+        showNotification('Receipt created successfully', 'success');
         closeReceiptModal();
         loadAllReceipts();
       })
@@ -639,7 +634,7 @@ document.addEventListener('DOMContentLoaded', function () {
     );
 
     if (isNaN(newPaidAmount) || newPaidAmount < 0) {
-      showNotification('الرجاء إدخال مبلغ صحيح', 'error');
+      showNotification('Please enter a valid paid amount', 'error');
       return;
     }
 
@@ -659,7 +654,7 @@ document.addEventListener('DOMContentLoaded', function () {
         return response.json();
       })
       .then((data) => {
-        showNotification('تم تحديث المبلغ المدفوع بنجاح', 'success');
+        showNotification('Paid amount updated successfully', 'success');
         closeViewReceiptModal();
         loadAllReceipts();
       })
@@ -675,7 +670,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
   function confirmDelete() {
     if (!receiptToDelete) {
-      showNotification('لم يتم اختيار التزام للحذف', 'error');
+      showNotification('No receipt selected for deletion', 'error');
       return;
     }
 
@@ -700,7 +695,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
       })
       .then(() => {
-        showNotification('تم حذف الالتزام بنجاح', 'success');
+        showNotification('Receipt deleted successfully', 'success');
         deleteConfirmationModal.style.display = 'none';
         closeViewReceiptModal();
         loadAllReceipts();
@@ -733,7 +728,6 @@ document.addEventListener('DOMContentLoaded', function () {
       notification.style.boxShadow = '0 2px 4px rgba(0,0,0,0.2)';
       notification.style.transition = 'all 0.3s ease';
       notification.style.opacity = '0';
-      notification.style.direction = 'rtl'; // Add RTL support
     }
 
     // Set notification type
@@ -756,25 +750,5 @@ document.addEventListener('DOMContentLoaded', function () {
         notification.remove();
       }, 300);
     }, 3000);
-  }
-
-  // Update success/error messages
-  function updateMessages() {
-    const messages = {
-      'Receipt created successfully': 'تم إنشاء الالتزام بنجاح',
-      'Error creating receipt': 'خطأ في إنشاء الالتزام',
-      'Paid amount updated successfully': 'تم تحديث المبلغ المدفوع بنجاح',
-      'Error updating paid amount': 'خطأ في تحديث المبلغ المدفوع',
-      'Receipt deleted successfully': 'تم حذف الالتزام بنجاح',
-      'Error deleting receipt': 'خطأ في حذف الالتزام',
-      'Error loading receipts': 'خطأ في تحميل الالتزامات',
-      'Error loading contractors': 'خطأ في تحميل المقاولين',
-      'Error loading receipt details': 'خطأ في تحميل تفاصيل الالتزام',
-      'Error loading invoices': 'خطأ في تحميل المستخلصات',
-      'Please enter a valid paid amount': 'الرجاء إدخال مبلغ صحيح',
-      'No receipt selected for deletion': 'لم يتم اختيار التزام للحذف',
-    };
-
-    return messages;
   }
 });

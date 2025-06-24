@@ -31,19 +31,6 @@ let invoiceItems = [];
 let currentTotalAmount = 0;
 let itemToDelete = null;
 
-// Status translations
-const statusTranslations = {
-  pending: 'قيد الانتظار',
-  paid: 'مدفوع',
-  cancelled: 'ملغى',
-};
-
-// Equipment type translations
-const equipmentTypeTranslations = {
-  equipment: 'معدة',
-  resource: 'توريد',
-};
-
 // Event Listeners
 document.addEventListener('DOMContentLoaded', init);
 document
@@ -212,19 +199,17 @@ function displayInvoices(invoices) {
 
     // Create status pill class
     const statusClass = `status-pill status-${invoice.status}`;
-    const translatedStatus =
-      statusTranslations[invoice.status] || invoice.status;
 
     row.innerHTML = `
             <td>${invoice.contractorName}</td>
             <td>${invoice.site || 'Not specified'}</td>
             <td>${formattedDate}</td>
             <td>${invoice.totalAmount.toFixed(2)}</td>
-            <td><span class="${statusClass}">${translatedStatus}</span></td>
+            <td><span class="${statusClass}">${invoice.status}</span></td>
             <td>
                 <button class="action-btn view-btn" data-id="${
                   invoice._id
-                }">عرض</button>
+                }">View</button>
             </td>
         `;
 
@@ -422,8 +407,7 @@ async function openViewInvoiceModal(invoiceId) {
     document.getElementById('detail-date').textContent = formatDate(
       invoice.date
     );
-    document.getElementById('detail-status').textContent =
-      statusTranslations[invoice.status] || invoice.status;
+    document.getElementById('detail-status').textContent = invoice.status;
     document.getElementById('detail-total').textContent = formatCurrency(
       invoice.totalAmount
     );
@@ -434,19 +418,16 @@ async function openViewInvoiceModal(invoiceId) {
 
     invoice.items.forEach((item) => {
       const row = document.createElement('tr');
-      const translatedType =
-        equipmentTypeTranslations[item.equipmentType] || item.equipmentType;
-
       row.innerHTML = `
                 <td>${item.equipmentName}</td>
-                <td>${translatedType}</td>
+                <td>${item.equipmentType}</td>
                 <td>${item.amount}</td>
                 <td>${item.unitPrice.toFixed(2)}</td>
                 <td>${item.totalPrice.toFixed(2)}</td>
                 <td>
                     <button class="action-btn remove-item-btn" data-id="${
                       item._id
-                    }">إزالة</button>
+                    }">Remove</button>
                 </td>
             `;
 
