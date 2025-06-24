@@ -7,7 +7,9 @@ const createDefaultAdmin = require('./utils/createAdmin');
 dotenv.config({ path: './config.env' });
 
 // Connect to MongoDB
-mongoose.connect('mongodb://localhost:27017/Hsa');
+mongoose.connect(
+  'mongodb+srv://handsya20:ZgTwmUCLp3AF2YUk@handsyacluster.y2gmvgi.mongodb.net/HSA?retryWrites=true&w=majority&appName=HandsyaCluster'
+);
 
 const db = mongoose.connection;
 
