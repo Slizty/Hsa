@@ -6,35 +6,35 @@ block additionalStyles
 block content
   .container
     .sidebar
-      button#view-all-btn.sidebar-btn.active View All Receipts
-      button#new-receipt-btn.sidebar-btn Create New Receipt
+      button#view-all-btn.sidebar-btn.active جميع الالتزامات
+      button#new-receipt-btn.sidebar-btn جديد
     .content
       // Receipts List View
       #receipts-list.panel.active
-        h2 All Receipts
+        h2 جميع الالتزامات
         .search-container
           input#search-input(
-            placeholder="Search by contractor..." 
+            placeholder="...بحث عن مقاول" 
             type="text"
           )
-          button#search-btn Search
+          button#search-btn بحث
         .table-container
           table#receipts-table
             thead
               tr
-                th Contractor
-                th Period
-                th Total Amount
-                th Paid Amount
-                th Outstanding
-                th Actions
+                th المقاول
+                th الفترة
+                th الإجمالي
+                th المدفوع
+                th المتبقي
+                th الإجراءات
             tbody#receipts-body
               // Receipt rows will be added here dynamically
       
       // Receipt Detail View
       #receipt-detail.panel
         .back-container
-          button#back-to-list.secondary-btn &larr; Back to List
+          button#back-to-list.secondary-btn &larr; العودة للقائمة
         #receipt-info
           // Receipt info will be added here dynamically
 
@@ -42,28 +42,28 @@ block modals
   #receipt-modal.modal
     .modal-content
       span.close ×
-      h2#modal-title Create New Receipt
+      h2#modal-title جديد
       form#receipt-form
         .form-group
-          label(for="contractor-select") Contractor:
+          label(for="contractor-select") المقاول:
           select#contractor-select(required="")
-            option(value="") Select a contractor
+            option(value="") اختر مقاول
             // Contractors will be loaded dynamically
         .form-row
           .form-group
-            label(for="start-date-input") Start Date:
+            label(for="start-date-input") تاريخ البداية:
             input#start-date-input(
               type="date"
               required=""
             )
           .form-group
-            label(for="end-date-input") End Date:
+            label(for="end-date-input") تاريخ النهاية:
             input#end-date-input(
               type="date"
               required=""
             )
         .form-group
-          label(for="paid-amount-input") Paid Amount:
+          label(for="paid-amount-input") المبلغ المدفوع:
           input#paid-amount-input(
             value="0" 
             min="0" 
@@ -72,61 +72,61 @@ block modals
             required=""
           )
         .form-actions
-          button#save-receipt-btn.primary-btn(type="submit") Save Receipt
-          button#cancel-btn.secondary-btn(type="button") Cancel
+          button#save-receipt-btn.primary-btn(type="submit") حفظ الالتزام
+          button#cancel-btn.secondary-btn(type="button") إلغاء
           
   // View Receipt Details Modal
   #view-receipt-modal.modal
     .modal-content.wide-modal
       span.close ×
-      h2 Receipt Details
+      h2 تفاصيل 
       .receipt-details
         .detail-row
-          span.label Receipt ID:
+          span.label رقم الالتزام:
           span#detail-id
         .detail-row
-          span.label Contractor:
+          span.label المقاول:
           span#detail-contractor
         .detail-row
-          span.label Period:
+          span.label الفترة:
           span#detail-period
         .detail-row
-          span.label Total Amount:
+          span.label الإجمالي:
           span#detail-total
         .detail-row
-          span.label Paid Amount:
+          span.label المدفوع:
           span#detail-paid
         .detail-row
-          span.label Outstanding Amount:
+          span.label المتبقي:
           span#detail-outstanding
         .detail-row
-          span.label Contractor Dues:
+          span.label مستحقات المقاول:
           span#detail-dues
         
-        h3 Invoices
+        h3 المستخلصات
         .table-container
           table#detail-invoices-table
             thead
               tr
-                th Invoice ID
-                th Date
-                th Total Amount
-                th Status
-                th Actions
+                th رقم المستخلص
+                th التاريخ
+                th الإجمالي
+                th الحالة
+                th الإجراءات
             tbody#detail-invoices-body
               // Invoices will be added here dynamically
         
         .payment-update
-          label(for="paid-amount-update") Update Paid Amount:
+          label(for="paid-amount-update") تحديث المبلغ المدفوع:
           input#paid-amount-update(
             type="number"
             min="0"
             step="0.01"
           )
-          button#update-payment-btn.secondary-btn Update
+          button#update-payment-btn.secondary-btn تحديث
         .detail-actions
-          button#close-detail-btn.secondary-btn Close
-          button#delete-receipt-btn.danger-btn Delete Receipt
+          button#close-detail-btn.secondary-btn إغلاق
+          button#delete-receipt-btn.danger-btn مسح الالتزام
 
   // Delete Confirmation Modal
   #delete-confirmation-modal.modal
@@ -134,11 +134,11 @@ block modals
       span.close ×
       h2 
         i.fas.fa-exclamation-triangle.warning-icon
-        | Confirm Delete
-      p Are you sure you want to delete this receipt? This action cannot be undone.
+        | تأكيد المسح
+      p#delete-message هل أنت متأكد من مسح هذا الالتزام؟ لا يمكن التراجع عن هذا الإجراء.
       .modal-actions
-        button#confirm-delete-btn.danger-btn Delete
-        button#cancel-delete-btn.secondary-btn Cancel
+        button#confirm-delete-btn.danger-btn مسح
+        button#cancel-delete-btn.secondary-btn إلغاء
 
 block scripts
   script(src="/js/receiptScript.js")
