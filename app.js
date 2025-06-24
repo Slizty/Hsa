@@ -43,6 +43,18 @@ app.use((req, res, next) => {
   next();
 });
 
+// Add this middleware before your routes
+app.use((req, res, next) => {
+  const userAgent = req.get('User-Agent');
+
+  // Only allow requests from Electron
+  if (!userAgent || !userAgent.includes('Electron')) {
+    return res.status(403).send('Access denied - Application only');
+  }
+
+  next();
+});
+
 // Wrapper for api routes
 const apiRouteWrapper = (router) => {
   return (req, res, next) => {

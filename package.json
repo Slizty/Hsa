@@ -41,18 +41,30 @@
     "electron-builder": "^26.0.12"
   },
   "build": {
-    "appId": "com.yourcompany.contractor-system",
-    "productName": "Contractor Management System",
+    "appId": "com.handsya.hsa",
+    "productName": "Handsya",
+    "icon": "public/icon.png",
     "directories": {
       "output": "dist"
     },
     "files": [
       "**/*",
-      "!dist/**/*"
+      "!dist/**/*",
+      "config.env"
     ],
     "win": {
-      "target": "nsis",
-      "icon": "public/icon.png"
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
     }
   }
 }
