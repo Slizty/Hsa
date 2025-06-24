@@ -100,35 +100,31 @@ html(lang="en")
       document
         .getElementById('login-form')
         .addEventListener('submit', async function (e) {
-        e.preventDefault();
-        const username = document.getElementById('username').value;
-        const password = document.getElementById('password').value;
-        try {
-        // Use Axios to make the POST request
-        const response = await axios.post(
-        'http://127.0.0.1:9000/hsa/users/login',
-        {
-        username,
-        password,
-        }
-        );
-        // Axios automatically parses the JSON response, so response.data contains the body
-        if (response.status === 200 && response.data.token) {
-        // Store token and username in localStorage
-        localStorage.setItem('token', response.data.token);
-        localStorage.setItem('username', response.data.username);
-        // Redirect to dashboard
-        window.location.href = 'http://127.0.0.1:9000/hsa/contractor';
-        } else {
-        // If the response indicates failure (e.g., no token), show error
-        document.getElementById('error-message').style.display = 'block';
-        }
-        } catch (error) {
-        // Handle errors (e.g., 401 Unauthorized, network errors)
-        console.error(
-        'Login error:',
-        error.response ? error.response.data : error.message
-        );
-        document.getElementById('error-message').style.display = 'block';
-        }
+          e.preventDefault();
+          const username = document.getElementById('username').value;
+          const password = document.getElementById('password').value;
+          try {
+            const response = await axios.post('/hsa/users/login', {
+              username,
+              password
+            }, {
+              withCredentials: true,  // Important: This enables sending cookies
+              headers: {
+                'Content-Type': 'application/json'
+              }
+            });
+
+            if (response.status === 200) {
+              // No need to handle token manually, the cookie is automatically handled
+              window.location.href = '/hsa/contractor';
+            } else {
+              document.getElementById('error-message').style.display = 'block';
+            }
+          } catch (error) {
+            console.error(
+              'Login error:',
+              error.response ? error.response.data : error.message
+            );
+            document.getElementById('error-message').style.display = 'block';
+          }
         });
