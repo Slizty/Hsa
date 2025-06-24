@@ -26,14 +26,30 @@ app.set('views', path.join(__dirname, 'views'));
 app.use(express.json()); // Parse JSON bodies
 app.use(cookieParser());
 
-// Add this function in app.js before your routes
+// Handle OPTIONS requests before authentication
+app.use((req, res, next) => {
+  res.header('Access-Control-Allow-Origin', '*');
+  res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+  res.header(
+    'Access-Control-Allow-Headers',
+    'Origin, X-Requested-With, Content-Type, Accept, Authorization'
+  );
+
+  // Handle OPTIONS requests immediately - don't continue to auth middleware
+  if (req.method === 'OPTIONS') {
+    return res.sendStatus(200);
+  }
+
+  next();
+});
+
+// Wrapper for api routes
 const apiRouteWrapper = (router) => {
   return (req, res, next) => {
-    // Block browser requests
+    // Block other browser requests
     if (req.headers.accept?.includes('text/html')) {
       return res.redirect('/Hsa/contractor');
     }
-    // Pass to actual router
     router(req, res, next);
   };
 };

@@ -2,10 +2,13 @@
   "name": "hsa",
   "version": "1.0.0",
   "description": "Program for Handsya corp.",
-  "main": "app.js",
+  "main": "main.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "start": "nodemon server.js"
+    "start": "nodemon server.js",
+    "dev": "electron .",
+    "build": "electron-builder",
+    "dist": "electron-builder --publish=never"
   },
   "repository": {
     "type": "git",
@@ -32,5 +35,24 @@
     "nodemon": "^3.1.9",
     "pug": "^3.0.3",
     "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "electron": "^36.5.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.yourcompany.contractor-system",
+    "productName": "Contractor Management System",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "**/*",
+      "!dist/**/*"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "public/icon.png"
+    }
   }
 }
