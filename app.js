@@ -13,7 +13,7 @@ const path = require('path');
 const app = express();
 
 // Use morgan to log requests
-app.use(morgan('dev'));
+//app.use(morgan('dev'));
 
 // Serve static files (HTML, CSS, JS) from the 'public' folder
 app.use(express.static(path.join(__dirname, 'public')));
