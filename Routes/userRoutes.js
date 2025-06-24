@@ -35,7 +35,6 @@ router
 
 // Add this to your API routes file
 router.get('/check-role', (req, res) => {
-  console.log(1);
   // The protect middleware will add the user to the request
   res.json({ role: req.user.role });
 });
