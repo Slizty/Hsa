@@ -3,6 +3,49 @@ const jwt = require('jsonwebtoken');
 const User = require('../models/userModel');
 const catchAsync = require('../utils/catchAsync');
 const AppError = require('../utils/appError');
+const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
+const { dialog } = require('electron');
+
+// License validation constants
+const ENCRYPTION_KEY = Buffer.from(
+  'a3ee33c6bbfccc69a5556f3ac7a21efbd2b3cc2ad03d64d07e4b47ea37a5dcb5',
+  'hex'
+);
+const IV = Buffer.from('6c86b0ab39ad4a118d318bf52ca6a674', 'hex');
+const VALID_SERIAL = '03079551035748998693930223408787';
+
+// Validate license on startup (only in production)
+const validateLicense = () => {
+  // Skip validation if not in production
+  if (process.env.NODE_ENV !== 'production') {
+    console.log('Development mode: Skipping license check');
+    return;
+  }
+
+  try {
+    const licensePath = path.join('C:', 'ProgramData', 'license.key');
+    const encryptedSerial = fs.readFileSync(licensePath, 'utf8');
+
+    // Decrypt the serial
+    const decipher = crypto.createDecipheriv('aes-256-cbc', ENCRYPTION_KEY, IV);
+    let decrypted = decipher.update(encryptedSerial, 'hex', 'utf8');
+    decrypted += decipher.final('utf8');
+
+    // Validate the serial
+    if (decrypted !== VALID_SERIAL) {
+      global.showErrorBox('License Error', '4k');
+      process.exit(1);
+    }
+  } catch (error) {
+    global.showErrorBox('License Error', '4k');
+    process.exit(1);
+  }
+};
+
+// Run validation immediately
+validateLicense();
 
 // Create JWT token
 const signToken = (id) => {

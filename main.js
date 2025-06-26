@@ -1,4 +1,4 @@
-const { app, BrowserWindow } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain } = require('electron');
 const path = require('path');
 
 console.log('Electron starting...');
@@ -8,6 +8,11 @@ process.on('uncaughtException', (error) => {
 });
 
 let serverStarted = false;
+
+// Make dialog available globally
+global.showErrorBox = (title, content) => {
+  dialog.showErrorBox(title, content);
+};
 
 function startServer() {
   if (serverStarted) return;
