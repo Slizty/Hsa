@@ -16,10 +16,15 @@ const ENCRYPTION_KEY = Buffer.from(
 const IV = Buffer.from('6c86b0ab39ad4a118d318bf52ca6a674', 'hex');
 const VALID_SERIAL = '03079551035748998693930223408787';
 
-// Validate license on startup (only in production)
+// Validate license on startup (skip only in electron development mode)
 const validateLicense = () => {
-  // Skip validation if not in production
-  if (process.env.NODE_ENV !== 'production') {
+  // Skip validation only if we're in development mode
+  const isDev =
+    process.defaultApp ||
+    /[\\/]electron-prebuilt[\\/]/.test(process.execPath) ||
+    /[\\/]electron[\\/]/.test(process.execPath);
+
+  if (isDev) {
     console.log('Development mode: Skipping license check');
     return;
   }
