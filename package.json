@@ -8,7 +8,9 @@
     "start": "nodemon server.js",
     "dev": "electron .",
     "build": "electron-builder",
-    "dist": "electron-builder --publish=never"
+    "dist": "electron-builder --publish=never",
+    "devmode": "powershell -Command \"$env:NODE_ENV='development'\"",
+    "prodmode": "powershell -Command \"$env:NODE_ENV='production'\""
   },
   "repository": {
     "type": "git",
