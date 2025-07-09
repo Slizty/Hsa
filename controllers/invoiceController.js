@@ -4,6 +4,8 @@ const catchAsync = require('../utils/catchAsync');
 const AppError = require('../utils/appError');
 const factory = require('./factory');
 const ExcelJS = require('exceljs');
+const path = require('path'); // Useful for path manipulation (optional, but good practice)
+const fs = require('fs'); // For reading the logo file
 
 // Standard CRUD operations using factory functions
 exports.getAllInvoices = factory.getAll(Invoice);
@@ -302,16 +304,41 @@ exports.generateExcel = catchAsync(async (req, res, next) => {
     worksheet.mergeCells('A1:B3');
 
     // Add logo
-    const logoId = workbook.addImage({
-      filename: './public/Hsa.png',
-      extension: 'png',
-    });
-    worksheet.addImage(logoId, {
-      tl: { col: 0, row: 0, colOff: 0, rowOff: 0 },
-      br: { col: 2, row: 3, colOff: 0, rowOff: 0 }, // bottom-right position
-      editAs: 'absolute',
-    });
+    // const logoId = workbook.addImage({
+    //   // Construct an absolute path to the logo file
+    //   filename: path.join(__dirname, '..', '..', 'public', 'Hsa.png'),
+    //   extension: 'png',
+    // });
 
+    // worksheet.addImage(logoId, {
+    //   tl: { col: 0, row: 0, colOff: 0, rowOff: 0 },
+    //   br: { col: 2, row: 3, colOff: 0, rowOff: 0 }, // bottom-right position
+    //   editAs: 'absolute',
+    // });
+
+    // Define the robust path to your logo file
+    // Assuming 'public' folder with 'Hsa.png' is copied to the 'resources' directory
+    // during your Electron build process. Adjust the path if your asset structure differs.
+    try {
+      // Try to read the logo file and convert to base64
+      const logoPath = path.join(__dirname, '..', 'public', 'Hsa.png');
+      const logoBuffer = fs.readFileSync(logoPath);
+      const base64Logo = logoBuffer.toString('base64');
+
+      const logoId = workbook.addImage({
+        base64: base64Logo,
+        extension: 'png',
+      });
+
+      worksheet.addImage(logoId, {
+        tl: { col: 0, row: 0, colOff: 0, rowOff: 0 },
+        br: { col: 2, row: 3, colOff: 0, rowOff: 2 },
+        editAs: 'absolute',
+      });
+    } catch (error) {
+      console.warn('Could not load logo:', error.message);
+      // Continue without logo
+    }
     // Center the logo in the merged cell
     const logoCell = worksheet.getCell('A1');
     logoCell.alignment = { horizontal: 'center', vertical: 'middle' };
@@ -510,6 +537,14 @@ exports.generateExcel = catchAsync(async (req, res, next) => {
     // Convert set to array and sort for consistent ordering
     let grandTotal = 0; // Track the sum of all totals
 
+    // Calculate total previous value (sum of previous amount × price for all equipment)
+    let totalPreviousValue = 0;
+    Array.from(allEquipment).forEach((equipmentName) => {
+      const previousAmount = previousAmounts[equipmentName] || 0;
+      const price = equipmentPrices[equipmentName] || 0;
+      totalPreviousValue += previousAmount * price;
+    });
+
     Array.from(allEquipment)
       .sort()
       .forEach((equipmentName, index) => {
@@ -575,7 +610,13 @@ exports.generateExcel = catchAsync(async (req, res, next) => {
       labelCell.alignment = { horizontal: 'center', vertical: 'middle' };
 
       const valueCell = worksheet.getCell(`A${row}`);
-      valueCell.value = '';
+      // Set total previous value for 'خصم ما سبق صرفه' (second label, idx === 1)
+      if (idx === 1) {
+        valueCell.value = formatNumber(totalPreviousValue);
+        styleBorderedCell(valueCell, true);
+      } else {
+        valueCell.value = '';
+      }
       valueCell.alignment = { horizontal: 'center', vertical: 'middle' };
 
       // Apply borders to entire footer rows
