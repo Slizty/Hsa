@@ -1,6 +1,9 @@
 // Receipt Management JavaScript
 
 document.addEventListener('DOMContentLoaded', function () {
+  // Global variables
+  let allReceipts = []; // Store all receipts for client-side filtering
+
   // Status translations
   const statusTranslations = {
     pending: 'قيد الانتظار',
@@ -31,10 +34,7 @@ document.addEventListener('DOMContentLoaded', function () {
   // Event Listeners
   viewAllBtn.addEventListener('click', showAllReceipts);
   newReceiptBtn.addEventListener('click', showNewReceiptModal);
-  searchBtn.addEventListener('click', searchReceipts);
-  searchInput.addEventListener('keypress', function (e) {
-    if (e.key === 'Enter') searchReceipts();
-  });
+  searchInput.addEventListener('input', searchReceipts);
   backToListBtn.addEventListener('click', showAllReceipts);
   receiptForm.addEventListener('submit', handleReceiptSubmit);
   cancelBtn.addEventListener('click', closeReceiptModal);
@@ -168,26 +168,20 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   function searchReceipts() {
-    const searchTerm = searchInput.value.trim().toLowerCase();
+    const searchTerm = searchInput.value.toLowerCase().trim();
+    
     if (!searchTerm) {
-      loadAllReceipts();
+      // If search is empty, show all receipts
+      renderReceiptsTable(allReceipts);
       return;
     }
 
-    fetch(`/hsa/receipts/contractor/${encodeURIComponent(searchTerm)}`)
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error('Error searching receipts');
-        }
-        return response.json();
-      })
-      .then((data) => {
-        renderReceiptsTable(data.data);
-      })
-      .catch((error) => {
-        console.error('Error:', error);
-        showNotification('Error searching receipts', 'error');
-      });
+    // Filter receipts by contractor name
+    const filteredReceipts = allReceipts.filter(receipt => 
+      receipt.contractorName.toLowerCase().includes(searchTerm)
+    );
+
+    renderReceiptsTable(filteredReceipts);
   }
 
   function loadAllReceipts() {
@@ -200,14 +194,17 @@ document.addEventListener('DOMContentLoaded', function () {
       })
       .then((data) => {
         if (!data || !data.data) {
+          allReceipts = []; // Store empty array
           renderReceiptsTable([]);
           return;
         }
-        renderReceiptsTable(data.data);
+        allReceipts = data.data; // Store all receipts for filtering
+        renderReceiptsTable(allReceipts);
       })
       .catch((error) => {
         console.error('Error:', error);
         showNotification('Error loading receipts', 'error');
+        allReceipts = []; // Reset on error
         renderReceiptsTable([]); // Render empty table on error
       });
   }
