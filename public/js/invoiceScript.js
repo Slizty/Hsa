@@ -30,6 +30,7 @@ let selectedContractorEquipment = [];
 let invoiceItems = [];
 let currentTotalAmount = 0;
 let itemToDelete = null;
+let allInvoices = []; // Store all invoices for client-side filtering
 
 // Event Listeners
 document.addEventListener('DOMContentLoaded', init);
@@ -52,7 +53,7 @@ document
 document
   .getElementById('update-status-btn')
   .addEventListener('click', updateInvoiceStatus);
-searchBtn.addEventListener('click', searchContractorInvoices);
+searchInput.addEventListener('input', searchContractorInvoices);
 
 // Close modals on X click or outside click
 document.querySelectorAll('.close').forEach((btn) => {
@@ -166,6 +167,7 @@ async function loadInvoices() {
     if (!response.ok) throw new Error('Failed to fetch invoices');
 
     const data = await response.json();
+    allInvoices = data.data; // Store all invoices for filtering
     displayInvoices(data.data);
   } catch (error) {
     console.error('Error loading invoices:', error);
@@ -634,29 +636,21 @@ async function confirmDeleteItem() {
 }
 
 // Search for invoices by contractor name
-async function searchContractorInvoices() {
-  const contractorName = searchInput.value.trim();
-
-  if (!contractorName) {
-    // If search is empty, load all invoices
-    await loadInvoices();
+function searchContractorInvoices() {
+  const searchTerm = searchInput.value.trim().toLowerCase();
+  
+  if (!searchTerm) {
+    // If search is empty, show all invoices
+    displayInvoices(allInvoices);
     return;
   }
 
-  try {
-    const response = await fetch(`/Hsa/invoices/contractor/${contractorName}`);
-
-    if (!response.ok) {
-      const errorData = await response.json();
-      throw new Error(errorData.message || 'Failed to search invoices');
-    }
-
-    const data = await response.json();
-    displayInvoices(data.data);
-  } catch (error) {
-    console.error('Error searching invoices:', error);
-    showNotification(error.message, 'error');
-  }
+  // Filter invoices by contractor name
+  const filteredInvoices = allInvoices.filter(invoice => 
+    invoice.contractorName.toLowerCase().includes(searchTerm)
+  );
+  
+  displayInvoices(filteredInvoices);
 }
 
 // Show notification
