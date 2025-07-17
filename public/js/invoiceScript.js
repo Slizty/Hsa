@@ -264,7 +264,7 @@ function addItemToInvoice() {
     return;
   }
 
-  if (!amount || amount <= 0) {
+  if (!amount || amount < 0) {
     showNotification('Please enter a valid amount', 'error');
     return;
   }

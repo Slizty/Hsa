@@ -309,7 +309,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const updatedEquipment = {
       name: editEquipmentName.value,
       type: editEquipmentType.value,
-      [editEquipmentType.value === 'equipment' ? 'اليومية' : 'السعر']:
+      [editEquipmentType.value === 'equipment' ? 'daily' : 'price']:
         parseFloat(editEquipmentRate.value),
     };
 
