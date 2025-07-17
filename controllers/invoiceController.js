@@ -690,6 +690,26 @@ exports.generateExcel = catchAsync(async (req, res, next) => {
     const lastContentRow = footerStartRow + 7; // This is the signature row
     addThickOuterBorder('A1', `H${lastContentRow}`);
 
+    // Set print area to cover all content cells
+    worksheet.pageSetup = {
+      printArea: `A1:H${lastContentRow}`,
+      orientation: 'portrait',
+      paperSize: 9, // A4
+      fitToPage: true,
+      fitToWidth: 1,
+      fitToHeight: 0,
+      margins: {
+        left: 0.7,
+        right: 0.7,
+        top: 0.75,
+        bottom: 0.75,
+        header: 0.3,
+        footer: 0.3
+      },
+      horizontalCentered: true,
+      verticalCentered: false
+    };
+
     // Generate Excel file buffer
     const excelBuffer = await workbook.xlsx.writeBuffer();
 
