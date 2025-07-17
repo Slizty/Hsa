@@ -353,6 +353,27 @@ exports.generateExcel = catchAsync(async (req, res, next) => {
   });
   totalsRow.height = 25;
 
+  // Set print area to cover only the content we generated
+  const lastContentRow = totalsRowIndex;
+  worksheet.pageSetup = {
+    printArea: `A1:F${lastContentRow}`,
+    orientation: 'portrait',
+    paperSize: 9, // A4
+    fitToPage: true,
+    fitToWidth: 1,
+    fitToHeight: 0, // Allow multiple pages vertically if needed
+    margins: {
+      left: 0.7,
+      right: 0.7,
+      top: 0.75,
+      bottom: 0.75,
+      header: 0.3,
+      footer: 0.3
+    },
+    horizontalCentered: true,
+    verticalCentered: false
+  };
+
   // Generate Excel file buffer
   const excelBuffer = await workbook.xlsx.writeBuffer();
 
