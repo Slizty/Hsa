@@ -29,7 +29,7 @@ body {
   display: flex;
   margin: 2rem auto;
   max-width: 1200px;
-  min-height: calc(100vh - 140px);
+  height: calc(100vh - 140px);
   background-color: var(--white);
   box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
   border-radius: 8px;
@@ -72,6 +72,9 @@ body {
   flex: 1;
   padding: 2rem;
   position: relative;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
 }
 
 .panel {
@@ -79,7 +82,10 @@ body {
 }
 
 .panel.active {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
 }
 
 /* Button Styles */
@@ -189,8 +195,12 @@ button {
 /* Table Styles */
 .table-container {
   overflow-x: auto;
+  overflow-y: auto;
   margin-bottom: 20px;
   width: 100%;
+  max-height: 60vh; /* Limit table height to 60% of viewport height */
+  border: 1px solid var(--medium-gray);
+  border-radius: 4px;
 }
 
 table {
