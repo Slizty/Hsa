@@ -442,10 +442,22 @@ async function openViewInvoiceModal(invoiceId) {
       row.innerHTML = `
                 <td>${item.equipmentName}</td>
                 <td>${translatedType}</td>
-                <td>${item.amount}</td>
+                <td class="amount-cell">
+                    <span class="amount-display">${item.amount}</span>
+                    <input type="number" class="amount-input" value="${item.amount}" min="1" style="display: none;">
+                </td>
                 <td>${item.unitPrice.toFixed(2)}</td>
-                <td>${item.totalPrice.toFixed(2)}</td>
+                <td class="total-price">${item.totalPrice.toFixed(2)}</td>
                 <td>
+                    <button class="action-btn edit-item-btn" data-id="${
+                      item._id
+                    }">تعديل</button>
+                    <button class="action-btn save-item-btn" data-id="${
+                      item._id
+                    }" style="display: none;">حفظ</button>
+                    <button class="action-btn cancel-edit-btn" data-id="${
+                      item._id
+                    }" style="display: none;">إلغاء</button>
                     <button class="action-btn remove-item-btn" data-id="${
                       item._id
                     }">إزالة</button>
@@ -454,9 +466,22 @@ async function openViewInvoiceModal(invoiceId) {
 
       itemsBody.appendChild(row);
 
-      // Add event listener to remove button
+      // Add event listeners to buttons
       row.querySelector('.remove-item-btn').addEventListener('click', () => {
         removeInvoiceItem(invoice._id, item._id);
+      });
+      
+      row.querySelector('.edit-item-btn').addEventListener('click', () => {
+        toggleEditMode(row, item._id, true);
+      });
+      
+      row.querySelector('.save-item-btn').addEventListener('click', () => {
+        saveItemEdit(invoice._id, item._id, row);
+      });
+      
+      row.querySelector('.cancel-edit-btn').addEventListener('click', () => {
+        toggleEditMode(row, item._id, false);
+        row.querySelector('.amount-input').value = item.amount; // Reset to original value
       });
     });
 
@@ -736,4 +761,92 @@ function formatDate(dateString) {
   return `${date.getDate().toString().padStart(2, '0')}/${(date.getMonth() + 1)
     .toString()
     .padStart(2, '0')}/${date.getFullYear()}`;
+}
+
+// Toggle edit mode for invoice items
+function toggleEditMode(row, itemId, isEditing) {
+  const amountDisplay = row.querySelector('.amount-display');
+  const amountInput = row.querySelector('.amount-input');
+  const editBtn = row.querySelector('.edit-item-btn');
+  const saveBtn = row.querySelector('.save-item-btn');
+  const cancelBtn = row.querySelector('.cancel-edit-btn');
+  const removeBtn = row.querySelector('.remove-item-btn');
+
+  if (isEditing) {
+    // Switch to edit mode
+    amountDisplay.style.display = 'none';
+    amountInput.style.display = 'inline-block';
+    editBtn.style.display = 'none';
+    saveBtn.style.display = 'inline-block';
+    cancelBtn.style.display = 'inline-block';
+    removeBtn.style.display = 'none';
+    amountInput.focus();
+  } else {
+    // Switch to view mode
+    amountDisplay.style.display = 'inline-block';
+    amountInput.style.display = 'none';
+    editBtn.style.display = 'inline-block';
+    saveBtn.style.display = 'none';
+    cancelBtn.style.display = 'none';
+    removeBtn.style.display = 'inline-block';
+  }
+}
+
+// Save item edit
+async function saveItemEdit(invoiceId, itemId, row) {
+  const amountInput = row.querySelector('.amount-input');
+  const newAmount = parseFloat(amountInput.value);
+
+  if (!newAmount || newAmount <= 0) {
+    showNotification('Please enter a valid amount', 'error');
+    return;
+  }
+
+  try {
+    const response = await fetch(`/Hsa/invoices/${invoiceId}/items/${itemId}`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ amount: newAmount }),
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(errorData.message || 'Failed to update item');
+    }
+
+    const data = await response.json();
+    const updatedInvoice = data.data;
+    
+    // Find the updated item
+    const updatedItem = updatedInvoice.items.find(item => item._id === itemId);
+    
+    if (updatedItem) {
+      // Update the display
+      const amountDisplay = row.querySelector('.amount-display');
+      const totalPriceCell = row.querySelector('.total-price');
+      
+      amountDisplay.textContent = updatedItem.amount;
+      totalPriceCell.textContent = updatedItem.totalPrice.toFixed(2);
+      
+      // Update the total amount in the modal
+      document.getElementById('detail-total').textContent = formatCurrency(updatedInvoice.totalAmount);
+      
+      // Update the current invoice object
+      currentInvoice = updatedInvoice;
+    }
+
+    // Switch back to view mode
+    toggleEditMode(row, itemId, false);
+    
+    showNotification('Item updated successfully', 'success');
+    
+    // Reload the invoices list to reflect changes
+    await loadInvoices();
+    
+  } catch (error) {
+    console.error('Error updating item:', error);
+    showNotification('Failed to update item: ' + error.message, 'error');
+  }
 }

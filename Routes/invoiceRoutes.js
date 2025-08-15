@@ -28,6 +28,9 @@ router.post('/:id/items', invoiceController.addInvoiceItem);
 // Remove an item from an invoice
 router.delete('/:id/items/:itemId', invoiceController.removeInvoiceItem);
 
+// Update an item in an invoice
+router.patch('/:id/items/:itemId', invoiceController.updateInvoiceItem);
+
 // Get invoices for a specific contractor
 router.get(
   '/contractor/:contractorName',

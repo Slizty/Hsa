@@ -162,6 +162,49 @@ exports.removeInvoiceItem = catchAsync(async (req, res, next) => {
   });
 });
 
+// Update an item in an existing invoice
+exports.updateInvoiceItem = catchAsync(async (req, res, next) => {
+  const { itemId } = req.params;
+  const { amount } = req.body;
+
+  if (!amount || amount <= 0) {
+    return next(new AppError('Please provide a valid amount', 400));
+  }
+
+  const invoice = await Invoice.findById(req.params.id);
+  if (!invoice) {
+    return next(new AppError('No invoice found with that ID', 404));
+  }
+
+  // Find the item
+  const item = invoice.items.find(
+    (item) => item._id.toString() === itemId
+  );
+
+  if (!item) {
+    return next(
+      new AppError('No item found with that ID in this invoice', 404)
+    );
+  }
+
+  // Update the item amount and recalculate total price
+  item.amount = amount;
+  item.totalPrice = item.unitPrice * amount;
+
+  // Recalculate invoice total
+  invoice.totalAmount = invoice.items.reduce(
+    (total, item) => total + item.totalPrice,
+    0
+  );
+
+  await invoice.save();
+
+  res.status(200).json({
+    status: 'success',
+    data: invoice,
+  });
+});
+
 // Update invoice status
 exports.updateInvoiceStatus = catchAsync(async (req, res, next) => {
   const { status } = req.body;
