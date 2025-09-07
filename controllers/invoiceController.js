@@ -177,9 +177,7 @@ exports.updateInvoiceItem = catchAsync(async (req, res, next) => {
   }
 
   // Find the item
-  const item = invoice.items.find(
-    (item) => item._id.toString() === itemId
-  );
+  const item = invoice.items.find((item) => item._id.toString() === itemId);
 
   if (!item) {
     return next(
@@ -346,22 +344,6 @@ exports.generateExcel = catchAsync(async (req, res, next) => {
     // Create logo area - merge cells for logo space
     worksheet.mergeCells('A1:B3');
 
-    // Add logo
-    // const logoId = workbook.addImage({
-    //   // Construct an absolute path to the logo file
-    //   filename: path.join(__dirname, '..', '..', 'public', 'Hsa.png'),
-    //   extension: 'png',
-    // });
-
-    // worksheet.addImage(logoId, {
-    //   tl: { col: 0, row: 0, colOff: 0, rowOff: 0 },
-    //   br: { col: 2, row: 3, colOff: 0, rowOff: 0 }, // bottom-right position
-    //   editAs: 'absolute',
-    // });
-
-    // Define the robust path to your logo file
-    // Assuming 'public' folder with 'Hsa.png' is copied to the 'resources' directory
-    // during your Electron build process. Adjust the path if your asset structure differs.
     try {
       // Try to read the logo file and convert to base64
       const logoPath = path.join(__dirname, '..', 'public', 'Hsa.png');
@@ -503,7 +485,7 @@ exports.generateExcel = catchAsync(async (req, res, next) => {
     };
 
     worksheet.mergeCells(`D${detailsStartRow + 1}:E${detailsStartRow + 1}`);
-    worksheet.getCell(`D${detailsStartRow + 1}`).value = 'نوع الاعمال';
+    worksheet.getCell(`D${detailsStartRow + 1}`).value = ':الموقع';
     worksheet.getCell(`D${detailsStartRow + 1}`).alignment = {
       horizontal: 'center',
       vertical: 'middle',
@@ -747,10 +729,10 @@ exports.generateExcel = catchAsync(async (req, res, next) => {
         top: 0.75,
         bottom: 0.75,
         header: 0.3,
-        footer: 0.3
+        footer: 0.3,
       },
       horizontalCentered: true,
-      verticalCentered: false
+      verticalCentered: false,
     };
 
     // Generate Excel file buffer
