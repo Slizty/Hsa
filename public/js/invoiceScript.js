@@ -67,6 +67,7 @@ document
   .getElementById('update-status-btn')
   .addEventListener('click', updateInvoiceStatus);
 searchInput.addEventListener('input', searchContractorInvoices);
+searchInput.addEventListener('input', searchContractorInvoices);
 
 // Close modals on X click or outside click
 document.querySelectorAll('.close').forEach((btn) => {
@@ -444,7 +445,9 @@ async function openViewInvoiceModal(invoiceId) {
                 <td>${translatedType}</td>
                 <td class="amount-cell">
                     <span class="amount-display">${item.amount}</span>
-                    <input type="number" class="amount-input" value="${item.amount}" min="1" style="display: none;">
+                    <input type="number" class="amount-input" value="${
+                      item.amount
+                    }" min="1" style="display: none;">
                 </td>
                 <td>${item.unitPrice.toFixed(2)}</td>
                 <td class="total-price">${item.totalPrice.toFixed(2)}</td>
@@ -470,15 +473,15 @@ async function openViewInvoiceModal(invoiceId) {
       row.querySelector('.remove-item-btn').addEventListener('click', () => {
         removeInvoiceItem(invoice._id, item._id);
       });
-      
+
       row.querySelector('.edit-item-btn').addEventListener('click', () => {
         toggleEditMode(row, item._id, true);
       });
-      
+
       row.querySelector('.save-item-btn').addEventListener('click', () => {
         saveItemEdit(invoice._id, item._id, row);
       });
-      
+
       row.querySelector('.cancel-edit-btn').addEventListener('click', () => {
         toggleEditMode(row, item._id, false);
         row.querySelector('.amount-input').value = item.amount; // Reset to original value
@@ -690,7 +693,7 @@ function searchContractorInvoices() {
   }
 
   // Filter invoices by contractor name
-  const filteredInvoices = allInvoices.filter(invoice => 
+  const filteredInvoices = allInvoices.filter((invoice) =>
     invoice.contractorName.toLowerCase().includes(searchTerm)
   );
 
@@ -818,33 +821,36 @@ async function saveItemEdit(invoiceId, itemId, row) {
 
     const data = await response.json();
     const updatedInvoice = data.data;
-    
+
     // Find the updated item
-    const updatedItem = updatedInvoice.items.find(item => item._id === itemId);
-    
+    const updatedItem = updatedInvoice.items.find(
+      (item) => item._id === itemId
+    );
+
     if (updatedItem) {
       // Update the display
       const amountDisplay = row.querySelector('.amount-display');
       const totalPriceCell = row.querySelector('.total-price');
-      
+
       amountDisplay.textContent = updatedItem.amount;
       totalPriceCell.textContent = updatedItem.totalPrice.toFixed(2);
-      
+
       // Update the total amount in the modal
-      document.getElementById('detail-total').textContent = formatCurrency(updatedInvoice.totalAmount);
-      
+      document.getElementById('detail-total').textContent = formatCurrency(
+        updatedInvoice.totalAmount
+      );
+
       // Update the current invoice object
       currentInvoice = updatedInvoice;
     }
 
     // Switch back to view mode
     toggleEditMode(row, itemId, false);
-    
+
     showNotification('Item updated successfully', 'success');
-    
+
     // Reload the invoices list to reflect changes
     await loadInvoices();
-    
   } catch (error) {
     console.error('Error updating item:', error);
     showNotification('Failed to update item: ' + error.message, 'error');
