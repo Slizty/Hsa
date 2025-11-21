@@ -642,3 +642,70 @@ tbody tr:hover {
     margin: 0.25rem 0;
   }
 }
+
+/* Pagination Styles */
+.pagination-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  padding: 1rem 0;
+  flex-wrap: wrap;
+}
+
+.pagination-btn {
+  padding: 0.5rem 1rem;
+  background-color: var(--dark-green);
+  color: var(--white);
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-weight: 500;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+
+.pagination-btn:hover:not(:disabled) {
+  background-color: var(--medium-green);
+}
+
+.pagination-btn:disabled {
+  background-color: var(--medium-gray);
+  color: var(--dark-gray);
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.page-input-container {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 0.5rem;
+}
+
+.page-label {
+  font-weight: 500;
+  color: var(--dark-gray);
+  white-space: nowrap;
+}
+
+.page-input {
+  width: 60px;
+  padding: 0.4rem;
+  border: 1px solid var(--medium-gray);
+  border-radius: 4px;
+  text-align: center;
+  font-weight: 500;
+}
+
+.page-input:focus {
+  outline: none;
+  border-color: var(--dark-green);
+}
+
+.pagination-info {
+  font-weight: 500;
+  color: var(--dark-gray);
+  padding: 0 1rem;
+}

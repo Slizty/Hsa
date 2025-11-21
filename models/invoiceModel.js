@@ -60,6 +60,12 @@ const invoiceSchema = new mongoose.Schema({
   },
 });
 
+// Create indexes for better query performance
+invoiceSchema.index({ date: -1 }); // For sorting by date (newest first)
+invoiceSchema.index({ contractorName: 1, site: 1 }); // For contractor-site queries
+invoiceSchema.index({ status: 1 }); // For filtering by status
+invoiceSchema.index({ contractorName: 1, date: -1 }); // For contractor queries sorted by date
+
 // Static method to get next invoice number for a contractor+site combination
 invoiceSchema.statics.getNextInvoiceNumber = async function (
   contractorName,

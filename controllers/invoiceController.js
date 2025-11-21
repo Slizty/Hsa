@@ -7,8 +7,42 @@ const ExcelJS = require('exceljs');
 const path = require('path'); // Useful for path manipulation (optional, but good practice)
 const fs = require('fs'); // For reading the logo file
 
-// Standard CRUD operations using factory functions
-exports.getAllInvoices = factory.getAll(Invoice);
+// Get all invoices with pagination
+exports.getAllInvoices = catchAsync(async (req, res, next) => {
+  // Extract query parameters
+  const page = parseInt(req.query.page) || 1;
+  const limit = parseInt(req.query.limit) || 20;
+  const skip = (page - 1) * limit;
+  
+  // Build query filter
+  const filter = {};
+  
+  // Add search by contractor name OR site if provided
+  if (req.query.search) {
+    filter.$or = [
+      { contractorName: { $regex: req.query.search, $options: 'i' } },
+      { site: { $regex: req.query.search, $options: 'i' } }
+    ];
+  }
+  
+  // Get total count for pagination info
+  const totalInvoices = await Invoice.countDocuments(filter);
+  
+  // Fetch invoices with pagination, sorted by date (newest first)
+  const invoices = await Invoice.find(filter)
+    .sort({ date: -1 })
+    .skip(skip)
+    .limit(limit);
+  
+  res.status(200).json({
+    status: 'success',
+    results: invoices.length,
+    totalResults: totalInvoices,
+    page,
+    totalPages: Math.ceil(totalInvoices / limit),
+    data: invoices,
+  });
+});
 exports.getInvoice = factory.getOne(Invoice);
 exports.updateInvoice = factory.updateOne(Invoice);
 exports.deleteInvoice = catchAsync(async (req, res, next) => {
@@ -235,12 +269,27 @@ exports.updateInvoiceStatus = catchAsync(async (req, res, next) => {
 // Get invoices for a specific contractor
 exports.getContractorInvoices = catchAsync(async (req, res, next) => {
   const { contractorName } = req.params;
-
-  const invoices = await Invoice.find({ contractorName });
+  
+  // Extract query parameters for pagination
+  const page = parseInt(req.query.page) || 1;
+  const limit = parseInt(req.query.limit) || 20;
+  const skip = (page - 1) * limit;
+  
+  // Get total count
+  const totalInvoices = await Invoice.countDocuments({ contractorName });
+  
+  // Fetch invoices with pagination, sorted by date (newest first)
+  const invoices = await Invoice.find({ contractorName })
+    .sort({ date: -1 })
+    .skip(skip)
+    .limit(limit);
 
   res.status(200).json({
     status: 'success',
     results: invoices.length,
+    totalResults: totalInvoices,
+    page,
+    totalPages: Math.ceil(totalInvoices / limit),
     data: invoices,
   });
 });

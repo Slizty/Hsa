@@ -368,10 +368,10 @@ exports.generateExcel = catchAsync(async (req, res, next) => {
       top: 0.75,
       bottom: 0.75,
       header: 0.3,
-      footer: 0.3,
+      footer: 0.3
     },
     horizontalCentered: true,
-    verticalCentered: false,
+    verticalCentered: false
   };
 
   // Generate Excel file buffer

@@ -26,11 +26,14 @@ const cancelDeleteItemBtn = document.getElementById('cancel-delete-item-btn');
 // Global Variables
 let currentInvoice = null;
 let contractors = [];
-let allInvoices = []; // Store all invoices for client-side filtering
+let allInvoices = []; // Store current page invoices
 let selectedContractorEquipment = [];
 let invoiceItems = [];
 let currentTotalAmount = 0;
 let itemToDelete = null;
+let currentPage = 1;
+let totalPages = 1;
+let currentSearch = '';
 
 // Status translations
 const statusTranslations = {
@@ -66,7 +69,6 @@ document
 document
   .getElementById('update-status-btn')
   .addEventListener('click', updateInvoiceStatus);
-searchInput.addEventListener('input', searchContractorInvoices);
 searchInput.addEventListener('input', searchContractorInvoices);
 
 // Close modals on X click or outside click
@@ -174,15 +176,25 @@ function loadContractorEquipment(contractorName) {
   });
 }
 
-// Load all invoices
-async function loadInvoices() {
+// Load invoices with pagination
+async function loadInvoices(page = 1) {
   try {
-    const response = await fetch('/Hsa/invoices');
+    // Build URL with query parameters
+    let url = `/Hsa/invoices?page=${page}&limit=20`;
+    if (currentSearch) {
+      url += `&search=${encodeURIComponent(currentSearch)}`;
+    }
+    
+    const response = await fetch(url);
     if (!response.ok) throw new Error('Failed to fetch invoices');
 
     const data = await response.json();
-    allInvoices = data.data; // Store all invoices for filtering
+    allInvoices = data.data;
+    currentPage = data.page;
+    totalPages = data.totalPages;
+    
     displayInvoices(allInvoices);
+    updatePaginationControls();
   } catch (error) {
     console.error('Error loading invoices:', error);
     showNotification(
@@ -445,9 +457,7 @@ async function openViewInvoiceModal(invoiceId) {
                 <td>${translatedType}</td>
                 <td class="amount-cell">
                     <span class="amount-display">${item.amount}</span>
-                    <input type="number" class="amount-input" value="${
-                      item.amount
-                    }" min="1" style="display: none;">
+                    <input type="number" class="amount-input" value="${item.amount}" min="1" style="display: none;">
                 </td>
                 <td>${item.unitPrice.toFixed(2)}</td>
                 <td class="total-price">${item.totalPrice.toFixed(2)}</td>
@@ -473,15 +483,15 @@ async function openViewInvoiceModal(invoiceId) {
       row.querySelector('.remove-item-btn').addEventListener('click', () => {
         removeInvoiceItem(invoice._id, item._id);
       });
-
+      
       row.querySelector('.edit-item-btn').addEventListener('click', () => {
         toggleEditMode(row, item._id, true);
       });
-
+      
       row.querySelector('.save-item-btn').addEventListener('click', () => {
         saveItemEdit(invoice._id, item._id, row);
       });
-
+      
       row.querySelector('.cancel-edit-btn').addEventListener('click', () => {
         toggleEditMode(row, item._id, false);
         row.querySelector('.amount-input').value = item.amount; // Reset to original value
@@ -684,20 +694,10 @@ async function confirmDeleteItem() {
 
 // Search for invoices by contractor name
 function searchContractorInvoices() {
-  const searchTerm = searchInput.value.toLowerCase().trim();
-
-  if (!searchTerm) {
-    // If search is empty, show all invoices
-    displayInvoices(allInvoices);
-    return;
-  }
-
-  // Filter invoices by contractor name
-  const filteredInvoices = allInvoices.filter((invoice) =>
-    invoice.contractorName.toLowerCase().includes(searchTerm)
-  );
-
-  displayInvoices(filteredInvoices);
+  const searchTerm = searchInput.value.trim();
+  currentSearch = searchTerm;
+  currentPage = 1; // Reset to first page on new search
+  loadInvoices(1);
 }
 
 // Show notification
@@ -821,38 +821,145 @@ async function saveItemEdit(invoiceId, itemId, row) {
 
     const data = await response.json();
     const updatedInvoice = data.data;
-
+    
     // Find the updated item
-    const updatedItem = updatedInvoice.items.find(
-      (item) => item._id === itemId
-    );
-
+    const updatedItem = updatedInvoice.items.find(item => item._id === itemId);
+    
     if (updatedItem) {
       // Update the display
       const amountDisplay = row.querySelector('.amount-display');
       const totalPriceCell = row.querySelector('.total-price');
-
+      
       amountDisplay.textContent = updatedItem.amount;
       totalPriceCell.textContent = updatedItem.totalPrice.toFixed(2);
-
+      
       // Update the total amount in the modal
-      document.getElementById('detail-total').textContent = formatCurrency(
-        updatedInvoice.totalAmount
-      );
-
+      document.getElementById('detail-total').textContent = formatCurrency(updatedInvoice.totalAmount);
+      
       // Update the current invoice object
       currentInvoice = updatedInvoice;
     }
 
     // Switch back to view mode
     toggleEditMode(row, itemId, false);
-
+    
     showNotification('Item updated successfully', 'success');
-
+    
     // Reload the invoices list to reflect changes
     await loadInvoices();
+    
   } catch (error) {
     console.error('Error updating item:', error);
     showNotification('Failed to update item: ' + error.message, 'error');
   }
 }
+
+// Update pagination controls
+function updatePaginationControls() {
+  // Find or create pagination container
+  let paginationContainer = document.querySelector('.pagination-container');
+  
+  if (!paginationContainer) {
+    // Create pagination container
+    paginationContainer = document.createElement('div');
+    paginationContainer.className = 'pagination-container';
+    
+    // Insert after the table
+    const tableContainer = document.querySelector('.table-container');
+    tableContainer.parentNode.insertBefore(paginationContainer, tableContainer.nextSibling);
+  }
+  
+  // Clear existing pagination
+  paginationContainer.innerHTML = '';
+  
+  if (totalPages <= 1) {
+    // Hide pagination if only one page
+    paginationContainer.style.display = 'none';
+    return;
+  }
+  
+  paginationContainer.style.display = 'flex';
+  
+  // First page button
+  const firstBtn = document.createElement('button');
+  firstBtn.className = 'pagination-btn';
+  firstBtn.textContent = '« الأولى';
+  firstBtn.disabled = currentPage === 1;
+  firstBtn.addEventListener('click', () => {
+    loadInvoices(1);
+  });
+  paginationContainer.appendChild(firstBtn);
+  
+  // Previous button
+  const prevBtn = document.createElement('button');
+  prevBtn.className = 'pagination-btn';
+  prevBtn.textContent = '‹ السابق';
+  prevBtn.disabled = currentPage === 1;
+  prevBtn.addEventListener('click', () => {
+    if (currentPage > 1) {
+      loadInvoices(currentPage - 1);
+    }
+  });
+  paginationContainer.appendChild(prevBtn);
+  
+  // Page input container
+  const pageInputContainer = document.createElement('div');
+  pageInputContainer.className = 'page-input-container';
+  
+  const pageLabel = document.createElement('span');
+  pageLabel.textContent = 'صفحة';
+  pageLabel.className = 'page-label';
+  
+  const pageInput = document.createElement('input');
+  pageInput.type = 'number';
+  pageInput.className = 'page-input';
+  pageInput.min = 1;
+  pageInput.max = totalPages;
+  pageInput.value = currentPage;
+  pageInput.addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') {
+      const pageNum = parseInt(pageInput.value);
+      if (pageNum >= 1 && pageNum <= totalPages) {
+        loadInvoices(pageNum);
+      } else {
+        pageInput.value = currentPage;
+        showNotification(`الرجاء إدخال رقم صفحة بين 1 و ${totalPages}`, 'error');
+      }
+    }
+  });
+  pageInput.addEventListener('blur', () => {
+    pageInput.value = currentPage; // Reset to current page if user leaves without pressing Enter
+  });
+  
+  const pageTotal = document.createElement('span');
+  pageTotal.textContent = `من ${totalPages}`;
+  pageTotal.className = 'page-label';
+  
+  pageInputContainer.appendChild(pageLabel);
+  pageInputContainer.appendChild(pageInput);
+  pageInputContainer.appendChild(pageTotal);
+  paginationContainer.appendChild(pageInputContainer);
+  
+  // Next button
+  const nextBtn = document.createElement('button');
+  nextBtn.className = 'pagination-btn';
+  nextBtn.textContent = 'التالي ›';
+  nextBtn.disabled = currentPage === totalPages;
+  nextBtn.addEventListener('click', () => {
+    if (currentPage < totalPages) {
+      loadInvoices(currentPage + 1);
+    }
+  });
+  paginationContainer.appendChild(nextBtn);
+  
+  // Last page button
+  const lastBtn = document.createElement('button');
+  lastBtn.className = 'pagination-btn';
+  lastBtn.textContent = 'الأخيرة »';
+  lastBtn.disabled = currentPage === totalPages;
+  lastBtn.addEventListener('click', () => {
+    loadInvoices(totalPages);
+  });
+  paginationContainer.appendChild(lastBtn);
+}
+
