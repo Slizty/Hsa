@@ -107,10 +107,13 @@ cancelDeleteItemBtn.addEventListener('click', () => {
 // Initialize the application
 async function init() {
   try {
-    await loadContractors();
-    await loadInvoices();
-    // Seed and load locations
-    await seedLocations();
+    // Load contractors and invoices in parallel
+    await Promise.all([loadContractors(), loadInvoices()]);
+    // Seed locations only once (check localStorage flag)
+    if (!localStorage.getItem('locationsSeedDone')) {
+      await seedLocations();
+      localStorage.setItem('locationsSeedDone', '1');
+    }
     await loadLocations();
   } catch (error) {
     showNotification(

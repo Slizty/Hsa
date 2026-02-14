@@ -83,9 +83,12 @@ invoiceSchema.statics.getNextInvoiceNumber = async function (
 // Middleware to fetch contractor data and validate items before saving
 invoiceSchema.pre('save', async function (next) {
   try {
-    // Find the contractor
-    const Contractor = mongoose.model('Contractor');
-    const contractor = await Contractor.findOne({ name: this.contractorName });
+    // Use cached contractor if provided by controller, otherwise fetch
+    let contractor = this._contractor;
+    if (!contractor) {
+      const Contractor = mongoose.model('Contractor');
+      contractor = await Contractor.findOne({ name: this.contractorName });
+    }
 
     if (!contractor) {
       return next(new Error(`Contractor "${this.contractorName}" not found`));
@@ -160,10 +163,14 @@ invoiceSchema.set('toJSON', { virtuals: true });
 invoiceSchema.set('toObject', { virtuals: true });
 
 // Method to add an item to the invoice
-invoiceSchema.methods.addItem = async function (equipmentName, amount) {
+invoiceSchema.methods.addItem = async function (equipmentName, amount, contractorDoc) {
   try {
-    const Contractor = mongoose.model('Contractor');
-    const contractor = await Contractor.findOne({ name: this.contractorName });
+    // Use provided contractor or fetch from DB
+    let contractor = contractorDoc;
+    if (!contractor) {
+      const Contractor = mongoose.model('Contractor');
+      contractor = await Contractor.findOne({ name: this.contractorName });
+    }
 
     if (!contractor) {
       throw new Error(`Contractor "${this.contractorName}" not found`);

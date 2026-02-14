@@ -32,7 +32,8 @@ exports.getAllInvoices = catchAsync(async (req, res, next) => {
   const invoices = await Invoice.find(filter)
     .sort({ date: -1 })
     .skip(skip)
-    .limit(limit);
+    .limit(limit)
+    .lean();
   
   res.status(200).json({
     status: 'success',
@@ -93,12 +94,14 @@ exports.createInvoice = catchAsync(async (req, res, next) => {
 
   // Create new invoice
   const invoice = new Invoice({ contractorName, site, invoiceNumber });
+  // Cache contractor on document to avoid redundant DB fetches in pre-save middleware
+  invoice._contractor = contractor;
 
   // Add each item to the invoice
   if (items && Array.isArray(items)) {
     for (const item of items) {
       try {
-        await invoice.addItem(item.equipmentName, item.amount);
+        await invoice.addItem(item.equipmentName, item.amount, contractor);
       } catch (error) {
         return next(new AppError(error.message, 400));
       }
@@ -290,7 +293,8 @@ exports.getContractorInvoices = catchAsync(async (req, res, next) => {
   const invoices = await Invoice.find({ contractorName })
     .sort({ date: -1 })
     .skip(skip)
-    .limit(limit);
+    .limit(limit)
+    .lean();
 
   res.status(200).json({
     status: 'success',
@@ -298,6 +302,20 @@ exports.getContractorInvoices = catchAsync(async (req, res, next) => {
     totalResults: totalInvoices,
     page,
     totalPages: Math.ceil(totalInvoices / limit),
+    data: invoices,
+  });
+});
+
+// Lightweight endpoint for print modal - returns all invoices without items array
+exports.getInvoiceSummaries = catchAsync(async (req, res, next) => {
+  const invoices = await Invoice.find()
+    .select('contractorName site date totalAmount status invoiceNumber')
+    .sort({ date: -1 })
+    .lean();
+
+  res.status(200).json({
+    status: 'success',
+    results: invoices.length,
     data: invoices,
   });
 });
@@ -332,11 +350,10 @@ exports.generateExcel = catchAsync(async (req, res, next) => {
   };
 
   const formatNumber = (num) => {
-    if (num === undefined || num === null) return '0';
-    // Convert to number if it's a string
+    if (num === undefined || num === null) return 0;
     const number = typeof num === 'number' ? num : parseFloat(num);
-    // Check if the number is whole (no decimal part)
-    return Number.isInteger(number) ? number.toString() : number.toFixed(2);
+    // Return actual number so Excel keeps it numeric
+    return Number.isInteger(number) ? number : Math.round(number * 100) / 100;
   };
 
   try {
@@ -590,7 +607,9 @@ exports.generateExcel = catchAsync(async (req, res, next) => {
       contractorName: invoice.contractorName,
       site: invoice.site,
       invoiceNumber: { $lt: invoice.invoiceNumber },
-    });
+    })
+      .select('items.equipmentName items.amount')
+      .lean();
 
     // Calculate previous amounts for each equipment
     const previousAmounts = {};

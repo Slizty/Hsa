@@ -31,25 +31,15 @@ const contractorSchema = new mongoose.Schema({
   },
 });
 
+// Normalize equipment fields: equipment type uses 'daily', resource type uses 'price'
 contractorSchema.pre('save', function (next) {
   this.equipment.forEach((equipment) => {
-    if (equipment.type === 'resource') {
-      if (equipment.daily) {
-        equipment.price = equipment.daily;
-        equipment.daily = undefined;
-      }
-    }
-  });
-  next();
-});
-
-contractorSchema.pre('save', function (next) {
-  this.equipment.forEach((equipment) => {
-    if (equipment.type === 'equipment') {
-      if (equipment.price) {
-        equipment.daily = equipment.price;
-        equipment.price = undefined;
-      }
+    if (equipment.type === 'resource' && equipment.daily) {
+      equipment.price = equipment.daily;
+      equipment.daily = undefined;
+    } else if (equipment.type === 'equipment' && equipment.price) {
+      equipment.daily = equipment.price;
+      equipment.price = undefined;
     }
   });
   next();
@@ -64,20 +54,7 @@ contractorSchema.pre('findByIdAndUpdate', function (next) {
       if (item.type === 'resource' && item.daily) {
         item.price = item.daily;
         item.daily = undefined;
-      }
-    });
-  }
-
-  next();
-});
-
-contractorSchema.pre('findByIdAndUpdate', function (next) {
-  const update = this.getUpdate();
-  const equipment = update.$set?.equipment || update.equipment;
-
-  if (equipment) {
-    equipment.forEach((item) => {
-      if (item.type === 'equipment' && item.price) {
+      } else if (item.type === 'equipment' && item.price) {
         item.daily = item.price;
         item.price = undefined;
       }

@@ -6,11 +6,13 @@ const router = express.Router();
 
 router.use(authController.protect);
 
-// Get all invoices and create a new invoice
 router
   .route('/')
   .get(invoiceController.getAllInvoices)
   .post(invoiceController.createInvoice);
+
+// Lightweight summaries for print modal (must be before /:id)
+router.get('/summaries', invoiceController.getInvoiceSummaries);
 
 // Get, update, and delete a specific invoice
 router

@@ -48,7 +48,7 @@ class PrintInvoiceModal {
       // Load contractors and invoices
       const [contractorsRes, invoicesRes] = await Promise.all([
         fetch('/hsa/contractors'),
-        fetch('/hsa/invoices'),
+        fetch('/hsa/invoices/summaries'),
       ]);
 
       if (!contractorsRes.ok || !invoicesRes.ok) {

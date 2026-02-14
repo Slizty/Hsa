@@ -3,7 +3,7 @@ const AppError = require('../utils/appError'); // Custom error class
 
 exports.getAll = (Model) =>
   catchAsync(async (req, res, next) => {
-    const docs = await Model.find();
+    const docs = await Model.find().lean();
     res.status(200).json({
       status: 'success',
       results: docs.length,
@@ -13,7 +13,7 @@ exports.getAll = (Model) =>
 
 exports.getOne = (Model) =>
   catchAsync(async (req, res, next) => {
-    const doc = await Model.findById(req.params.id);
+    const doc = await Model.findById(req.params.id).lean();
     if (!doc) return next(new AppError('No document found with that ID', 404));
     res.status(200).json({
       status: 'success',

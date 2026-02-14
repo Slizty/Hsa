@@ -5,7 +5,7 @@ const AppError = require('../utils/appError');
 
 // Get all locations
 exports.getAllLocations = catchAsync(async (req, res, next) => {
-  const locations = await Location.find().sort({ name: 1 });
+  const locations = await Location.find().sort({ name: 1 }).lean();
 
   res.status(200).json({
     status: 'success',
@@ -87,25 +87,29 @@ exports.deleteLocation = catchAsync(async (req, res, next) => {
   });
 });
 
-// Seed locations from existing invoices
+// Seed locations from existing invoices (bulk approach)
 exports.seedLocations = catchAsync(async (req, res, next) => {
   // Get all distinct site values from invoices
   const sites = await Invoice.distinct('site');
 
-  let created = 0;
-  for (const site of sites) {
-    if (site && site.trim()) {
-      const exists = await Location.findOne({ name: site.trim() });
-      if (!exists) {
-        await Location.create({ name: site.trim() });
-        created++;
-      }
-    }
+  // Get all existing location names in one query
+  const existingNames = new Set(
+    (await Location.find().select('name').lean()).map((l) => l.name)
+  );
+
+  // Filter to only new sites
+  const newSites = sites
+    .filter((site) => site && site.trim() && !existingNames.has(site.trim()))
+    .map((site) => ({ name: site.trim() }));
+
+  // Bulk insert all new locations at once
+  if (newSites.length > 0) {
+    await Location.insertMany(newSites, { ordered: false });
   }
 
   res.status(200).json({
     status: 'success',
-    message: `Seeded ${created} new locations from existing invoices`,
-    created,
+    message: `Seeded ${newSites.length} new locations from existing invoices`,
+    created: newSites.length,
   });
 });
