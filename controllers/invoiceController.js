@@ -135,6 +135,14 @@ exports.addInvoiceItem = catchAsync(async (req, res, next) => {
     await invoice.addItem(equipmentName, amount);
     await invoice.save();
 
+    // Update contractor's dues with the new item's total price
+    const newItem = invoice.items[invoice.items.length - 1];
+    const contractor = await Contractor.findOne({ name: invoice.contractorName });
+    if (contractor) {
+      contractor.dues += newItem.totalPrice;
+      await contractor.save();
+    }
+
     res.status(200).json({
       status: 'success',
       data: invoice,
@@ -593,10 +601,12 @@ exports.generateExcel = catchAsync(async (req, res, next) => {
       });
     });
 
-    // Create a map of equipment prices from contractor's equipment list
+    // Create a map of equipment prices and types from contractor's equipment list
     const equipmentPrices = {};
+    const equipmentTypes = {};
     contractor.equipment.forEach((eq) => {
       equipmentPrices[eq.name] = eq.type === 'equipment' ? eq.daily : eq.price;
+      equipmentTypes[eq.name] = eq.type === 'equipment' ? 'يومية' : 'سعر';
     });
 
     // Create a set of all equipment names (current and previous)
@@ -643,7 +653,7 @@ exports.generateExcel = catchAsync(async (req, res, next) => {
         row.getCell(3).value = currentItem ? currentItem.amount : ''; // Current
         row.getCell(4).value = previousAmount || ''; // Previous
         row.getCell(5).value = formatNumber(price); // Price (always show)
-        row.getCell(6).value = ''; // الوحدة
+        row.getCell(6).value = equipmentTypes[equipmentName] || ''; // الوحدة
         row.getCell(7).value = equipmentName; // Equipment name
         row.getCell(8).value = index + 1; // Index
 
@@ -682,16 +692,24 @@ exports.generateExcel = catchAsync(async (req, res, next) => {
       const labelCell = worksheet.getCell(`B${row}`);
       labelCell.value = label;
       labelCell.alignment = { horizontal: 'center', vertical: 'middle' };
+      labelCell.font = { bold: true, size: 11 };
 
       const valueCell = worksheet.getCell(`A${row}`);
-      // Set total previous value for 'خصم ما سبق صرفه' (second label, idx === 1)
+      // Set values for footer rows
       if (idx === 1) {
+        // خصم ما سبق صرفه
         valueCell.value = formatNumber(totalPreviousValue);
-        styleBorderedCell(valueCell, true);
+      } else if (idx === 4) {
+        // المستحق صرفه = الاجمالي - (خصم ما سبق صرفه + خصميات اخرى)
+        // Use Excel formula so user can edit deduction values and it auto-recalculates
+        const totalCellRef = `A${totalRow}`;
+        const prevDeductionRef = `A${footerStartRow + 1}`;
+        const otherDeductionRef = `A${footerStartRow + 2}`;
+        valueCell.value = { formula: `${totalCellRef}-(${prevDeductionRef}+${otherDeductionRef})` };
       } else {
-        valueCell.value = '';
+        valueCell.value = 0;
       }
-      valueCell.alignment = { horizontal: 'center', vertical: 'middle' };
+      styleBorderedCell(valueCell, true);
 
       // Apply borders to entire footer rows
       for (let col = 1; col <= 8; col++) {
@@ -702,6 +720,7 @@ exports.generateExcel = catchAsync(async (req, res, next) => {
           bottom: { style: 'thin' },
           right: { style: 'thin' },
         };
+        if (!cell.font) cell.font = { bold: true, size: 11 };
       }
     });
 

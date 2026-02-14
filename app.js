@@ -4,6 +4,7 @@ const contractorRoutes = require('./Routes/contractorRoutes');
 const userRoutes = require('./Routes/userRoutes');
 const invoiceRoutes = require('./Routes/invoiceRoutes');
 const receiptRoutes = require('./Routes/receiptRoutes');
+const locationRoutes = require('./Routes/locationRoutes');
 const viewroutes = require('./Routes/viewRoutes');
 const cookieParser = require('cookie-parser');
 const morgan = require('morgan');
@@ -71,6 +72,7 @@ app.use('/Hsa/contractors', apiRouteWrapper(contractorRoutes));
 app.use('/Hsa/users', apiRouteWrapper(userRoutes));
 app.use('/Hsa/invoices', apiRouteWrapper(invoiceRoutes));
 app.use('/Hsa/receipts', apiRouteWrapper(receiptRoutes));
+app.use('/Hsa/locations', apiRouteWrapper(locationRoutes));
 app.use('/Hsa', viewroutes);
 
 // CATCH-ALL ROUTE - Using regex

@@ -64,3 +64,45 @@ exports.updateEquipment = async (req, res) => {
     });
   }
 };
+
+exports.addEquipment = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { name, type, daily, price } = req.body;
+
+    if (!name || !type) {
+      return res
+        .status(400)
+        .json({ status: 'fail', message: 'Name and type are required' });
+    }
+
+    const newEquipment = { name, type };
+    if (type === 'equipment') {
+      newEquipment.daily = daily || price || 0;
+    } else {
+      newEquipment.price = price || daily || 0;
+    }
+
+    const contractor = await Contractor.findByIdAndUpdate(
+      id,
+      { $push: { equipment: newEquipment } },
+      { new: true, runValidators: true }
+    );
+
+    if (!contractor) {
+      return res
+        .status(404)
+        .json({ status: 'fail', message: 'Contractor not found' });
+    }
+
+    res.status(201).json({
+      status: 'success',
+      data: { contractor },
+    });
+  } catch (err) {
+    res.status(400).json({
+      status: 'error',
+      message: err.message,
+    });
+  }
+};

@@ -10,6 +10,9 @@ router
   .get(contractorController.getAllContractors) // GET /contractors - Get all contractors
   .post(contractorController.createContractor); // POST /contractors - Create a new contractor
 
+// Route for adding new equipment to a contractor
+router.post('/:id/equipment', contractorController.addEquipment);
+
 // Route for updating equipment
 // Try a more explicit equipment route
 router.patch('/:id/equipment/:equipmentIndex', (req, res, next) => {

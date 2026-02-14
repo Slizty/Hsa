@@ -34,6 +34,7 @@ let itemToDelete = null;
 let currentPage = 1;
 let totalPages = 1;
 let currentSearch = '';
+let locations = [];
 
 // Status translations
 const statusTranslations = {
@@ -101,17 +102,16 @@ cancelDeleteItemBtn.addEventListener('click', () => {
   deleteItemConfirmationModal.style.display = 'none';
 });
 
-// Contractor selection changes
-contractorSelect.addEventListener('change', function () {
-  const selectedContractor = this.value;
-  loadContractorEquipment(selectedContractor);
-});
+// Contractor selection changes - handled by searchable dropdown below
 
 // Initialize the application
 async function init() {
   try {
     await loadContractors();
     await loadInvoices();
+    // Seed and load locations
+    await seedLocations();
+    await loadLocations();
   } catch (error) {
     showNotification(
       'Failed to initialize application: ' + error.message,
@@ -140,17 +140,59 @@ async function loadContractors() {
   }
 }
 
-// Populate contractor dropdown
+// Populate contractor searchable dropdown
 function populateContractorDropdown() {
-  contractorSelect.innerHTML = '<option value="">Select a contractor</option>';
+  const dropdownList = document.getElementById('contractor-dropdown-list');
+  dropdownList.innerHTML = '';
 
   contractors.forEach((contractor) => {
-    const option = document.createElement('option');
-    option.value = contractor.name;
-    option.textContent = contractor.name;
-    contractorSelect.appendChild(option);
+    const item = document.createElement('div');
+    item.className = 'dropdown-item';
+    item.textContent = contractor.name;
+    item.dataset.value = contractor.name;
+    item.addEventListener('click', () => selectContractor(contractor.name));
+    dropdownList.appendChild(item);
   });
 }
+
+// Searchable contractor dropdown logic
+const contractorSearchInput = document.getElementById('contractor-search-input');
+const contractorDropdownList = document.getElementById('contractor-dropdown-list');
+
+function selectContractor(name) {
+  contractorSelect.value = name;
+  contractorSearchInput.value = name;
+  contractorDropdownList.classList.remove('open');
+  loadContractorEquipment(name);
+}
+
+contractorSearchInput.addEventListener('focus', () => {
+  contractorDropdownList.classList.add('open');
+  filterContractorDropdown('');
+});
+
+contractorSearchInput.addEventListener('input', (e) => {
+  contractorDropdownList.classList.add('open');
+  filterContractorDropdown(e.target.value);
+  // Clear selection if user is typing
+  contractorSelect.value = '';
+});
+
+function filterContractorDropdown(searchTerm) {
+  const items = contractorDropdownList.querySelectorAll('.dropdown-item');
+  const term = searchTerm.toLowerCase().trim();
+  items.forEach((item) => {
+    const name = item.textContent.toLowerCase();
+    item.style.display = name.includes(term) ? '' : 'none';
+  });
+}
+
+// Close dropdown when clicking outside
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('#contractor-dropdown')) {
+    contractorDropdownList.classList.remove('open');
+  }
+});
 
 // Load equipment for selected contractor
 function loadContractorEquipment(contractorName) {
@@ -256,7 +298,9 @@ function displayInvoices(invoices) {
 function openNewInvoiceModal() {
   // Reset form
   invoiceForm.reset();
-  document.getElementById('site-input').value = '';
+  document.getElementById('site-select').value = '';
+  contractorSearchInput.value = '';
+  contractorSelect.value = '';
   itemsList.innerHTML = '';
   invoiceItems = [];
   currentTotalAmount = 0;
@@ -369,7 +413,7 @@ async function saveInvoice(e) {
   e.preventDefault();
 
   const contractorName = contractorSelect.value;
-  const site = document.getElementById('site-input').value;
+  const site = document.getElementById('site-select').value;
 
   if (!contractorName) {
     showNotification('Please select a contractor', 'error');
@@ -377,7 +421,7 @@ async function saveInvoice(e) {
   }
 
   if (!site) {
-    showNotification('Please enter a site location', 'error');
+    showNotification('الرجاء اختيار الموقع', 'error');
     return;
   }
 
@@ -497,6 +541,12 @@ async function openViewInvoiceModal(invoiceId) {
         row.querySelector('.amount-input').value = item.amount; // Reset to original value
       });
     });
+
+    // Load equipment dropdown for adding new items
+    loadDetailEquipmentDropdown(invoice.contractorName);
+
+    // Reset the add-item form
+    document.getElementById('detail-amount-input').value = 1;
 
     // Show modal
     viewInvoiceModal.style.display = 'block';
@@ -853,6 +903,481 @@ async function saveItemEdit(invoiceId, itemId, row) {
     showNotification('Failed to update item: ' + error.message, 'error');
   }
 }
+
+// Load equipment dropdown in the detail modal for adding items
+function loadDetailEquipmentDropdown(contractorName) {
+  const detailEquipmentSelect = document.getElementById('detail-equipment-select');
+  detailEquipmentSelect.innerHTML = '<option value="">اختر معدة</option>';
+
+  const contractor = contractors.find((c) => c.name === contractorName);
+  if (!contractor) return;
+
+  const equipment = contractor.equipment || [];
+  equipment.forEach((eq) => {
+    const option = document.createElement('option');
+    option.value = eq.name;
+    option.textContent = `${eq.name} (${eq.type === 'equipment' ? 'معدة' : 'توريد'})`;
+    detailEquipmentSelect.appendChild(option);
+  });
+}
+
+// Add item to an existing invoice
+async function addItemToExistingInvoice() {
+  if (!currentInvoice) return;
+
+  const equipmentName = document.getElementById('detail-equipment-select').value;
+  const amount = parseFloat(document.getElementById('detail-amount-input').value);
+
+  if (!equipmentName) {
+    showNotification('الرجاء اختيار معدة', 'error');
+    return;
+  }
+
+  if (!amount || amount <= 0) {
+    showNotification('الرجاء إدخال كمية صحيحة', 'error');
+    return;
+  }
+
+  try {
+    const response = await fetch(`/Hsa/invoices/${currentInvoice._id}/items`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ equipmentName, amount }),
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(errorData.message || 'فشل في إضافة البند');
+    }
+
+    showNotification('تم إضافة البند بنجاح', 'success');
+
+    // Reload the invoice details to show the new item
+    await openViewInvoiceModal(currentInvoice._id);
+
+    // Reload the invoices list to reflect updated total
+    await loadInvoices(currentPage);
+  } catch (error) {
+    console.error('Error adding item:', error);
+    showNotification('فشل في إضافة البند: ' + error.message, 'error');
+  }
+}
+
+// Event listener for add item to existing invoice button
+document.getElementById('add-item-to-invoice-btn').addEventListener('click', addItemToExistingInvoice);
+
+// ==========================================
+// Equipment Edit/Add from Invoice Screen
+// ==========================================
+
+const editEquipmentModal = document.getElementById('edit-equipment-modal');
+const addEquipmentModal = document.getElementById('add-equipment-modal');
+
+// Close equipment modals on X click
+editEquipmentModal.querySelector('.close').addEventListener('click', () => {
+  editEquipmentModal.style.display = 'none';
+});
+addEquipmentModal.querySelector('.close').addEventListener('click', () => {
+  addEquipmentModal.style.display = 'none';
+});
+
+// Close on outside click
+window.addEventListener('click', (e) => {
+  if (e.target === editEquipmentModal) editEquipmentModal.style.display = 'none';
+  if (e.target === addEquipmentModal) addEquipmentModal.style.display = 'none';
+});
+
+// Cancel buttons
+document.getElementById('cancel-edit-eq-btn').addEventListener('click', () => {
+  editEquipmentModal.style.display = 'none';
+});
+document.getElementById('cancel-add-eq-btn').addEventListener('click', () => {
+  addEquipmentModal.style.display = 'none';
+});
+
+// Update label when type changes in add-equipment modal
+document.getElementById('new-eq-type').addEventListener('change', function() {
+  document.getElementById('new-eq-rate-label').textContent =
+    this.value === 'equipment' ? 'اليومية:' : 'السعر:';
+});
+
+// --- Helper: find contractor object and equipment index by name ---
+function findContractorAndEquipmentIndex(contractorName, equipmentName) {
+  const contractor = contractors.find(c => c.name === contractorName);
+  if (!contractor) return null;
+  const eqIndex = contractor.equipment.findIndex(eq => eq.name === equipmentName);
+  if (eqIndex === -1) return null;
+  const equipment = contractor.equipment[eqIndex];
+  return { contractor, eqIndex, equipment };
+}
+
+// --- EDIT EQUIPMENT ---
+
+// New invoice: edit equipment button
+document.getElementById('edit-equipment-btn').addEventListener('click', () => {
+  const contractorName = contractorSelect.value;
+  const equipmentName = equipmentSelect.value;
+  if (!contractorName) { showNotification('الرجاء اختيار مقاول أولاً', 'error'); return; }
+  if (!equipmentName) { showNotification('الرجاء اختيار معدة أولاً', 'error'); return; }
+  const result = findContractorAndEquipmentIndex(contractorName, equipmentName);
+  if (!result) { showNotification('المعدة غير موجودة', 'error'); return; }
+  openEditEquipmentModal(result.contractor._id, result.eqIndex, result.equipment, 'new-invoice');
+});
+
+// Existing invoice: edit equipment button
+document.getElementById('detail-edit-equipment-btn').addEventListener('click', () => {
+  if (!currentInvoice) return;
+  const contractorName = currentInvoice.contractorName;
+  const equipmentName = document.getElementById('detail-equipment-select').value;
+  if (!equipmentName) { showNotification('الرجاء اختيار معدة أولاً', 'error'); return; }
+  const result = findContractorAndEquipmentIndex(contractorName, equipmentName);
+  if (!result) { showNotification('المعدة غير موجودة', 'error'); return; }
+  openEditEquipmentModal(result.contractor._id, result.eqIndex, result.equipment, 'existing-invoice');
+});
+
+function openEditEquipmentModal(contractorId, eqIndex, equipment, context) {
+  document.getElementById('edit-eq-name').value = equipment.name;
+  const rate = equipment.type === 'equipment' ? equipment.daily : equipment.price;
+  document.getElementById('edit-eq-rate').value = rate || 0;
+  document.getElementById('edit-eq-rate-label').textContent =
+    equipment.type === 'equipment' ? 'اليومية:' : 'السعر:';
+  document.getElementById('edit-eq-contractor-id').value = contractorId;
+  document.getElementById('edit-eq-index').value = eqIndex;
+  document.getElementById('edit-eq-type').value = equipment.type;
+  document.getElementById('edit-eq-context').value = context;
+  editEquipmentModal.style.display = 'block';
+}
+
+document.getElementById('edit-equipment-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const contractorId = document.getElementById('edit-eq-contractor-id').value;
+  const eqIndex = document.getElementById('edit-eq-index').value;
+  const eqType = document.getElementById('edit-eq-type').value;
+  const context = document.getElementById('edit-eq-context').value;
+  const name = document.getElementById('edit-eq-name').value.trim();
+  const rateValue = parseFloat(document.getElementById('edit-eq-rate').value);
+
+  if (!name) { showNotification('الرجاء إدخال اسم المعدة', 'error'); return; }
+  if (!rateValue && rateValue !== 0) { showNotification('الرجاء إدخال السعر', 'error'); return; }
+
+  const updateData = { name, type: eqType };
+  if (eqType === 'equipment') {
+    updateData.daily = rateValue;
+  } else {
+    updateData.price = rateValue;
+  }
+
+  try {
+    const response = await fetch(`/Hsa/contractors/${contractorId}/equipment/${eqIndex}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(updateData),
+    });
+    if (!response.ok) {
+      const errData = await response.json();
+      throw new Error(errData.message || 'فشل في تعديل المعدة');
+    }
+
+    editEquipmentModal.style.display = 'none';
+    showNotification('تم تعديل المعدة بنجاح', 'success');
+
+    // Refresh contractors list and re-populate equipment dropdown
+    await loadContractors();
+    if (context === 'new-invoice') {
+      loadContractorEquipment(contractorSelect.value);
+    } else if (context === 'existing-invoice' && currentInvoice) {
+      loadDetailEquipmentDropdown(currentInvoice.contractorName);
+    }
+  } catch (error) {
+    console.error('Error updating equipment:', error);
+    showNotification('فشل في تعديل المعدة: ' + error.message, 'error');
+  }
+});
+
+// --- ADD NEW EQUIPMENT ---
+
+// New invoice: add equipment button
+document.getElementById('add-equipment-btn').addEventListener('click', () => {
+  const contractorName = contractorSelect.value;
+  if (!contractorName) { showNotification('الرجاء اختيار مقاول أولاً', 'error'); return; }
+  const contractor = contractors.find(c => c.name === contractorName);
+  if (!contractor) { showNotification('المقاول غير موجود', 'error'); return; }
+  openAddEquipmentModal(contractor._id, 'new-invoice');
+});
+
+// Existing invoice: add equipment button
+document.getElementById('detail-add-equipment-btn').addEventListener('click', () => {
+  if (!currentInvoice) return;
+  const contractor = contractors.find(c => c.name === currentInvoice.contractorName);
+  if (!contractor) { showNotification('المقاول غير موجود', 'error'); return; }
+  openAddEquipmentModal(contractor._id, 'existing-invoice');
+});
+
+function openAddEquipmentModal(contractorId, context) {
+  document.getElementById('add-equipment-form').reset();
+  document.getElementById('new-eq-rate-label').textContent = 'اليومية:';
+  document.getElementById('new-eq-contractor-id').value = contractorId;
+  document.getElementById('new-eq-context').value = context;
+  addEquipmentModal.style.display = 'block';
+}
+
+document.getElementById('add-equipment-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const contractorId = document.getElementById('new-eq-contractor-id').value;
+  const context = document.getElementById('new-eq-context').value;
+  const name = document.getElementById('new-eq-name').value.trim();
+  const type = document.getElementById('new-eq-type').value;
+  const rateValue = parseFloat(document.getElementById('new-eq-rate').value);
+
+  if (!name) { showNotification('الرجاء إدخال اسم المعدة', 'error'); return; }
+
+  const newEquipment = { name, type };
+  if (type === 'equipment') {
+    newEquipment.daily = rateValue || 0;
+  } else {
+    newEquipment.price = rateValue || 0;
+  }
+
+  try {
+    const response = await fetch(`/Hsa/contractors/${contractorId}/equipment`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(newEquipment),
+    });
+    if (!response.ok) {
+      const errData = await response.json();
+      throw new Error(errData.message || 'فشل في إضافة المعدة');
+    }
+
+    addEquipmentModal.style.display = 'none';
+    showNotification('تم إضافة المعدة بنجاح', 'success');
+
+    // Refresh contractors list and re-populate equipment dropdown
+    await loadContractors();
+    if (context === 'new-invoice') {
+      loadContractorEquipment(contractorSelect.value);
+    } else if (context === 'existing-invoice' && currentInvoice) {
+      loadDetailEquipmentDropdown(currentInvoice.contractorName);
+    }
+  } catch (error) {
+    console.error('Error adding equipment:', error);
+    showNotification('فشل في إضافة المعدة: ' + error.message, 'error');
+  }
+});
+
+// ==========================================
+// Locations Management
+// ==========================================
+
+// Seed locations from existing invoices (runs once on init)
+async function seedLocations() {
+  try {
+    await fetch('/Hsa/locations/seed', { method: 'POST' });
+  } catch (error) {
+    console.error('Error seeding locations:', error);
+  }
+}
+
+// Load all locations from API
+async function loadLocations() {
+  try {
+    const response = await fetch('/Hsa/locations');
+    if (!response.ok) throw new Error('Failed to fetch locations');
+    const data = await response.json();
+    locations = data.data;
+    populateSiteDropdown();
+    renderLocationsPanel();
+  } catch (error) {
+    console.error('Error loading locations:', error);
+  }
+}
+
+// Populate site dropdown in invoice modal
+function populateSiteDropdown() {
+  const siteSelect = document.getElementById('site-select');
+  const currentValue = siteSelect.value;
+  siteSelect.innerHTML = '<option value="">اختر الموقع</option>';
+  locations.forEach((loc) => {
+    const option = document.createElement('option');
+    option.value = loc.name;
+    option.textContent = loc.name;
+    siteSelect.appendChild(option);
+  });
+  // Restore selection if it still exists
+  if (currentValue) siteSelect.value = currentValue;
+}
+
+// Render locations panel list
+function renderLocationsPanel() {
+  const locationsList = document.getElementById('locations-list');
+  locationsList.innerHTML = '';
+
+  if (locations.length === 0) {
+    locationsList.innerHTML = '<p class="no-data">لا توجد مواقع</p>';
+    return;
+  }
+
+  locations.forEach((loc) => {
+    const item = document.createElement('div');
+    item.className = 'location-item';
+    item.dataset.id = loc._id;
+
+    item.innerHTML = `
+      <span class="location-name">${loc.name}</span>
+      <div class="location-actions">
+        <button class="icon-btn edit-location-btn" title="تعديل">✏️</button>
+        <button class="icon-btn delete-location-btn" title="حذف">🗑️</button>
+      </div>
+    `;
+
+    // Edit button
+    item.querySelector('.edit-location-btn').addEventListener('click', () => {
+      startEditLocation(item, loc);
+    });
+
+    // Delete button
+    item.querySelector('.delete-location-btn').addEventListener('click', async () => {
+      if (!confirm(`هل أنت متأكد من حذف الموقع "${loc.name}"؟`)) return;
+      try {
+        const response = await fetch(`/Hsa/locations/${loc._id}`, { method: 'DELETE' });
+        if (!response.ok) {
+          const errData = await response.json();
+          throw new Error(errData.message || 'فشل في حذف الموقع');
+        }
+        showNotification('تم حذف الموقع بنجاح', 'success');
+        await loadLocations();
+      } catch (error) {
+        showNotification(error.message, 'error');
+      }
+    });
+
+    locationsList.appendChild(item);
+  });
+}
+
+// Inline edit for a location
+function startEditLocation(itemEl, loc) {
+  const nameSpan = itemEl.querySelector('.location-name');
+  const actionsDiv = itemEl.querySelector('.location-actions');
+  const originalName = loc.name;
+
+  // Replace name with input
+  nameSpan.innerHTML = `<input type="text" class="edit-location-input" value="${originalName}" />`;
+  const input = nameSpan.querySelector('input');
+  input.focus();
+  input.select();
+
+  // Replace actions with save/cancel
+  actionsDiv.innerHTML = `
+    <button class="icon-btn save-edit-btn" title="حفظ">✅</button>
+    <button class="icon-btn cancel-edit-btn" title="إلغاء">❌</button>
+  `;
+
+  const saveEdit = async () => {
+    const newName = input.value.trim();
+    if (!newName) { showNotification('الرجاء إدخال اسم الموقع', 'error'); return; }
+    if (newName === originalName) { await loadLocations(); return; }
+
+    try {
+      const response = await fetch(`/Hsa/locations/${loc._id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: newName }),
+      });
+      if (!response.ok) {
+        const errData = await response.json();
+        throw new Error(errData.message || 'فشل في تعديل الموقع');
+      }
+      showNotification('تم تعديل الموقع بنجاح', 'success');
+      await loadLocations();
+    } catch (error) {
+      showNotification(error.message, 'error');
+    }
+  };
+
+  actionsDiv.querySelector('.save-edit-btn').addEventListener('click', saveEdit);
+  actionsDiv.querySelector('.cancel-edit-btn').addEventListener('click', () => loadLocations());
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') saveEdit();
+    if (e.key === 'Escape') loadLocations();
+  });
+}
+
+// Add location from locations panel
+document.getElementById('add-location-btn').addEventListener('click', async () => {
+  const input = document.getElementById('new-location-input');
+  const name = input.value.trim();
+  if (!name) { showNotification('الرجاء إدخال اسم الموقع', 'error'); return; }
+
+  try {
+    const response = await fetch('/Hsa/locations', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name }),
+    });
+    if (!response.ok) {
+      const errData = await response.json();
+      throw new Error(errData.message || 'فشل في إضافة الموقع');
+    }
+    input.value = '';
+    showNotification('تم إضافة الموقع بنجاح', 'success');
+    await loadLocations();
+  } catch (error) {
+    showNotification(error.message, 'error');
+  }
+});
+
+// Allow Enter key in the add-location input
+document.getElementById('new-location-input').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    document.getElementById('add-location-btn').click();
+  }
+});
+
+// Sidebar: Locations panel toggle
+document.getElementById('locations-btn').addEventListener('click', () => {
+  // Hide all panels, show locations panel
+  document.querySelectorAll('.panel').forEach((p) => p.classList.remove('active'));
+  document.getElementById('locations-panel').classList.add('active');
+  // Update sidebar active state
+  document.querySelectorAll('.sidebar-btn').forEach((b) => b.classList.remove('active'));
+  document.getElementById('locations-btn').classList.add('active');
+});
+
+// Sidebar: View all invoices (re-show invoices panel)
+document.getElementById('view-all-btn').addEventListener('click', () => {
+  document.querySelectorAll('.panel').forEach((p) => p.classList.remove('active'));
+  document.getElementById('invoices-list').classList.add('active');
+  document.querySelectorAll('.sidebar-btn').forEach((b) => b.classList.remove('active'));
+  document.getElementById('view-all-btn').classList.add('active');
+});
+
+// Quick-add site from invoice creation modal (+ button next to dropdown)
+document.getElementById('add-site-btn').addEventListener('click', async () => {
+  const name = prompt('اسم الموقع الجديد:');
+  if (!name || !name.trim()) return;
+
+  try {
+    const response = await fetch('/Hsa/locations', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: name.trim() }),
+    });
+    if (!response.ok) {
+      const errData = await response.json();
+      throw new Error(errData.message || 'فشل في إضافة الموقع');
+    }
+    showNotification('تم إضافة الموقع بنجاح', 'success');
+    await loadLocations();
+    // Auto-select the newly added location
+    document.getElementById('site-select').value = name.trim();
+  } catch (error) {
+    showNotification(error.message, 'error');
+  }
+});
 
 // Update pagination controls
 function updatePaginationControls() {

@@ -415,6 +415,184 @@ tbody tr:hover {
   margin-top: 25px;
 }
 
+/* Add Item Section in Detail Modal */
+.add-item-section {
+  margin-top: 20px;
+  padding: 15px;
+  background-color: var(--light-green);
+  border: 1px solid var(--medium-gray);
+  border-radius: 6px;
+}
+
+.add-item-section h3 {
+  margin-bottom: 12px;
+  color: var(--dark-green);
+  font-size: 1rem;
+}
+
+.add-item-section .form-row {
+  margin-bottom: 0;
+}
+
+.add-item-section .form-group {
+  margin-bottom: 0;
+}
+
+.add-item-section select,
+.add-item-section input {
+  padding: 0.6rem;
+  border: 1px solid var(--medium-gray);
+  border-radius: 4px;
+  font-size: 0.9rem;
+}
+
+#add-item-to-invoice-btn {
+  white-space: nowrap;
+  align-self: flex-end;
+}
+
+/* Equipment Select Row with Edit/Add Buttons */
+.equipment-select-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.equipment-select-row select {
+  flex: 1;
+}
+
+.icon-btn {
+  background: none;
+  border: 1px solid var(--medium-gray);
+  border-radius: 4px;
+  padding: 4px 8px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.2s;
+  line-height: 1;
+  min-width: 32px;
+  text-align: center;
+}
+
+.icon-btn:hover {
+  background-color: var(--light-green);
+  border-color: var(--dark-green);
+}
+
+/* Equipment Edit/Add Modals - higher z-index */
+#edit-equipment-modal,
+#add-equipment-modal {
+  z-index: 1100;
+}
+
+/* Locations Panel */
+.locations-add-form {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.locations-add-form input {
+  flex: 1;
+  padding: 8px 12px;
+  border: 1px solid var(--medium-gray);
+  border-radius: 4px;
+  font-size: 14px;
+}
+
+.locations-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.location-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 14px;
+  background: var(--white);
+  border: 1px solid var(--light-gray);
+  border-radius: 6px;
+  transition: background 0.15s;
+}
+
+.location-item:hover {
+  background: var(--light-green);
+}
+
+.location-name {
+  font-size: 15px;
+  font-weight: 500;
+  flex: 1;
+}
+
+.location-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.edit-location-input {
+  width: 100%;
+  padding: 4px 8px;
+  border: 1px solid var(--dark-green);
+  border-radius: 4px;
+  font-size: 14px;
+}
+
+.no-data {
+  text-align: center;
+  color: var(--medium-gray);
+  padding: 20px;
+  font-style: italic;
+}
+
+/* Searchable Dropdown */
+.searchable-dropdown {
+  position: relative;
+}
+
+.dropdown-search-input {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--medium-gray);
+  border-radius: 4px;
+  font-size: 14px;
+  box-sizing: border-box;
+}
+
+.dropdown-list {
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  max-height: 200px;
+  overflow-y: auto;
+  background: var(--white);
+  border: 1px solid var(--medium-gray);
+  border-top: none;
+  border-radius: 0 0 4px 4px;
+  z-index: 1200;
+  box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+.dropdown-list.open {
+  display: block;
+}
+
+.dropdown-item {
+  padding: 8px 12px;
+  cursor: pointer;
+  font-size: 14px;
+  transition: background 0.1s;
+}
+
+.dropdown-item:hover {
+  background: var(--light-green);
+}
+
 /* Edit Mode Styles */
 .amount-cell {
   position: relative;

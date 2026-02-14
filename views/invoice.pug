@@ -9,6 +9,7 @@ block content
     .sidebar
       button#view-all-btn.sidebar-btn.active جميع المستخلصات
       button#new-invoice-btn.sidebar-btn انشاء مستخلص
+      button#locations-btn.sidebar-btn المواقع
       button#print-btn.primary-btn طباعة مستخلص
     .content
       // Invoices List View
@@ -33,6 +34,15 @@ block content
             tbody#invoices-body
               // Invoice rows will be added here dynamically
       
+      // Locations Management Panel
+      #locations-panel.panel
+        h2 إدارة المواقع
+        .locations-add-form
+          input#new-location-input(type="text" placeholder="اسم الموقع الجديد")
+          button#add-location-btn.primary-btn اضافة موقع
+        .locations-list#locations-list
+          // Locations will be loaded here dynamically
+      
       // Invoice Modal
 block modals
   #invoice-modal.modal
@@ -41,17 +51,22 @@ block modals
       h2#modal-title انشاء مستخلص
       form#invoice-form
         .form-group
-          label(for="contractor-select") المقاول:
-          select#contractor-select(required="")
-            option(value="") المقاول
-            // Contractors will be loaded dynamically
+          label(for="contractor-search-input") المقاول:
+          .searchable-dropdown#contractor-dropdown
+            input#contractor-search-input.dropdown-search-input(
+              type="text"
+              placeholder="ابحث عن مقاول..."
+              autocomplete="off"
+            )
+            input#contractor-select(type="hidden")
+            .dropdown-list#contractor-dropdown-list
         .form-group
-          label(for="site-input") الموقع:
-          input#site-input(
-            type="text"
-            placeholder="ادخل الموقع"
-            required=""
-          )
+          label(for="site-select") الموقع:
+          .equipment-select-row
+            select#site-select(required="")
+              option(value="") اختر الموقع
+            button#add-site-btn.icon-btn(type="button" title="اضافة موقع جديد")
+              | ➕
         #items-container
           h3 البنود
           #items-list.items-list
@@ -59,9 +74,14 @@ block modals
           .form-row
             .form-group
               label(for="equipment-select") المعدات:
-              select#equipment-select
-                option(value="") المعدات
-                // Equipment will be loaded dynamically based on selected contractor
+              .equipment-select-row
+                select#equipment-select
+                  option(value="") المعدات
+                  // Equipment will be loaded dynamically based on selected contractor
+                button#edit-equipment-btn.icon-btn(type="button" title="تعديل المعدة")
+                  | ✏️
+                button#add-equipment-btn.icon-btn(type="button" title="اضافة معدة جديدة")
+                  | ➕
             .form-group
               label(for="amount-input") الكمية:
               input#amount-input(
@@ -113,6 +133,26 @@ block modals
                 th الإجراءات
             tbody#detail-items-body
               // Items will be added here dynamically
+        .add-item-section
+          h3 اضافة بند جديد
+          .form-row
+            .form-group
+              label(for="detail-equipment-select") المعدات:
+              .equipment-select-row
+                select#detail-equipment-select
+                  option(value="") اختر معدة
+                button#detail-edit-equipment-btn.icon-btn(type="button" title="تعديل المعدة")
+                  | ✏️
+                button#detail-add-equipment-btn.icon-btn(type="button" title="اضافة معدة جديدة")
+                  | ➕
+            .form-group
+              label(for="detail-amount-input") الكمية:
+              input#detail-amount-input(
+                value="1" 
+                type="number"
+                min="1"
+              )
+            button#add-item-to-invoice-btn.secondary-btn(type="button") اضافة بند
         .detail-row.total
           span.label الإجمالي:
           span#detail-total
@@ -187,6 +227,49 @@ block modals
           button#generate-excel-btn.primary-btn
             i.fas.fa-file-download
             | طباعة
+
+  // Edit Equipment Modal
+  #edit-equipment-modal.modal
+    .modal-content
+      span.close ×
+      h2 تعديل المعدة
+      form#edit-equipment-form
+        .form-group
+          label(for="edit-eq-name") الاسم:
+          input#edit-eq-name(type="text" required)
+        .form-group
+          label#edit-eq-rate-label(for="edit-eq-rate") السعر:
+          input#edit-eq-rate(type="number" step="0.01" min="0" required)
+        input#edit-eq-contractor-id(type="hidden")
+        input#edit-eq-index(type="hidden")
+        input#edit-eq-type(type="hidden")
+        input#edit-eq-context(type="hidden")
+        .form-actions
+          button.primary-btn(type="submit") حفظ
+          button#cancel-edit-eq-btn.secondary-btn(type="button") إلغاء
+
+  // Add New Equipment Modal
+  #add-equipment-modal.modal
+    .modal-content
+      span.close ×
+      h2 اضافة معدة جديدة
+      form#add-equipment-form
+        .form-group
+          label(for="new-eq-name") الاسم:
+          input#new-eq-name(type="text" required)
+        .form-group
+          label(for="new-eq-type") النوع:
+          select#new-eq-type(required)
+            option(value="equipment") معدة
+            option(value="resource") توريد
+        .form-group
+          label#new-eq-rate-label(for="new-eq-rate") اليومية:
+          input#new-eq-rate(type="number" step="0.01" min="0" required)
+        input#new-eq-contractor-id(type="hidden")
+        input#new-eq-context(type="hidden")
+        .form-actions
+          button.primary-btn(type="submit") حفظ
+          button#cancel-add-eq-btn.secondary-btn(type="button") إلغاء
 
 block scripts
   script(src="/js/invoiceScript.js")

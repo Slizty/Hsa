@@ -175,7 +175,19 @@ class PrintInvoiceModal {
     const container = this.modalElements.invoicesSelection;
     container.innerHTML = '';
 
-    this.allContractors.forEach((contractor) => {
+    // Sort contractors by latest invoice date (most recent first)
+    const contractorsWithLatest = this.allContractors.map((contractor) => {
+      const contractorInvoices = this.allInvoices.filter(
+        (i) => i.contractorName === contractor.name
+      );
+      const latestDate = contractorInvoices.length > 0
+        ? Math.max(...contractorInvoices.map((i) => new Date(i.date).getTime()))
+        : 0;
+      return { contractor, latestDate };
+    });
+    contractorsWithLatest.sort((a, b) => b.latestDate - a.latestDate);
+
+    contractorsWithLatest.forEach(({ contractor }) => {
       const contractorDiv = document.createElement('div');
       contractorDiv.className = 'contractor-selection-item';
 
