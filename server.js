@@ -6,15 +6,21 @@ const createDefaultAdmin = require('./utils/createAdmin');
 // Load environment variables from config.env
 dotenv.config({ path: './config.env' });
 
-process.env.JWT_SECRET =
-  process.env.JWT_SECRET || 'stride-darius-jungle-is-broken-as-fuck';
+// Validate required environment variables
+if (!process.env.JWT_SECRET) {
+  console.error('FATAL: JWT_SECRET is not defined in config.env');
+  process.exit(1);
+}
+if (!process.env.DATABASE_URL) {
+  console.error('FATAL: DATABASE_URL is not defined in config.env');
+  process.exit(1);
+}
+
 process.env.JWT_EXPIRES = process.env.JWT_EXPIRES || '8h';
 process.env.JWT_COOKIE_EXPIRES_IN = process.env.JWT_COOKIE_EXPIRES_IN || '8';
 
 // Connect to MongoDB
-mongoose.connect(
-  'mongodb+srv://handsya20:ZgTwmUCLp3AF2YUk@handsyacluster.y2gmvgi.mongodb.net/HSA?retryWrites=true&w=majority&appName=HandsyaCluster'
-);
+mongoose.connect(process.env.DATABASE_URL);
 
 const db = mongoose.connection;
 
