@@ -3,3 +3,4 @@ node_modules/
 /dist
 utils/generateLicense.js
 License/license.key
+License/private.pem

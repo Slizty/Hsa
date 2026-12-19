@@ -1,10 +1,11 @@
 const mongoose = require('mongoose');
 const dotenv = require('dotenv');
+const path = require('path');
 const app = require('./app');
 const createDefaultAdmin = require('./utils/createAdmin');
 
-// Load environment variables from config.env
-dotenv.config({ path: './config.env' });
+// Load environment variables from config.env (relative to this file, works in packaged app)
+dotenv.config({ path: path.join(__dirname, 'config.env') });
 
 // Validate required environment variables
 if (!process.env.JWT_SECRET) {
@@ -48,3 +49,5 @@ server.on('error', (err) => {
     console.error('Server error:', err);
   }
 });
+
+module.exports = server;

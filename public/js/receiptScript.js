@@ -2,7 +2,9 @@
 
 document.addEventListener('DOMContentLoaded', function () {
   // Global variables
-  let allReceipts = []; // Store all receipts for client-side filtering
+  let currentReceipts = []; // Receipts for the current page
+  let currentPage = 1;
+  let totalPages = 1;
 
   // Status translations
   const statusTranslations = {
@@ -27,6 +29,11 @@ document.addEventListener('DOMContentLoaded', function () {
   const closeDetailBtn = document.getElementById('close-detail-btn');
   const contractorSelect = document.getElementById('contractor-select');
 
+  // Pagination elements
+  const prevPageBtn = document.getElementById('receipts-prev-page');
+  const nextPageBtn = document.getElementById('receipts-next-page');
+  const pageInfo = document.getElementById('receipts-page-info');
+
   // Date input elements
   const startDateInput = document.getElementById('start-date-input');
   const endDateInput = document.getElementById('end-date-input');
@@ -36,6 +43,20 @@ document.addEventListener('DOMContentLoaded', function () {
   newReceiptBtn.addEventListener('click', showNewReceiptModal);
   searchInput.addEventListener('input', searchReceipts);
   backToListBtn.addEventListener('click', showAllReceipts);
+  if (prevPageBtn) {
+    prevPageBtn.addEventListener('click', function () {
+      if (currentPage > 1) {
+        loadReceipts(currentPage - 1);
+      }
+    });
+  }
+  if (nextPageBtn) {
+    nextPageBtn.addEventListener('click', function () {
+      if (currentPage < totalPages) {
+        loadReceipts(currentPage + 1);
+      }
+    });
+  }
   receiptForm.addEventListener('submit', handleReceiptSubmit);
   cancelBtn.addEventListener('click', closeReceiptModal);
   closeDetailBtn.addEventListener('click', closeViewReceiptModal);
@@ -110,7 +131,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
   // Load data on page load
   loadContractors();
-  loadAllReceipts();
+  loadReceipts(1);
 
   // Functions
   function showAllReceipts() {
@@ -118,7 +139,7 @@ document.addEventListener('DOMContentLoaded', function () {
     newReceiptBtn.classList.remove('active');
     receiptsList.classList.add('active');
     receiptDetail.classList.remove('active');
-    loadAllReceipts();
+    loadReceipts(1);
   }
 
   function showNewReceiptModal() {
@@ -167,25 +188,35 @@ document.addEventListener('DOMContentLoaded', function () {
     viewReceiptModal.style.display = 'none';
   }
 
+  // Debounced server-side search
+  let searchTimeout = null;
   function searchReceipts() {
-    const searchTerm = searchInput.value.toLowerCase().trim();
-    
-    if (!searchTerm) {
-      // If search is empty, show all receipts
-      renderReceiptsTable(allReceipts);
-      return;
-    }
-
-    // Filter receipts by contractor name
-    const filteredReceipts = allReceipts.filter(receipt => 
-      receipt.contractorName.toLowerCase().includes(searchTerm)
-    );
-
-    renderReceiptsTable(filteredReceipts);
+    clearTimeout(searchTimeout);
+    searchTimeout = setTimeout(() => loadReceipts(1), 300);
   }
 
-  function loadAllReceipts() {
-    fetch('/hsa/receipts')
+  function updateReceiptsPagination() {
+    if (pageInfo) {
+      pageInfo.textContent = `الصفحة ${currentPage} من ${totalPages || 1}`;
+    }
+    if (prevPageBtn) {
+      prevPageBtn.disabled = currentPage <= 1;
+    }
+    if (nextPageBtn) {
+      nextPageBtn.disabled = currentPage >= totalPages;
+    }
+  }
+
+  function loadReceipts(page) {
+    if (page === undefined) page = currentPage;
+
+    const params = new URLSearchParams({ page, limit: 20 });
+    const searchTerm = searchInput.value.trim();
+    if (searchTerm) {
+      params.set('search', searchTerm);
+    }
+
+    fetch(`/hsa/receipts?${params.toString()}`)
       .then((response) => {
         if (!response.ok) {
           throw new Error('Error loading receipts');
@@ -193,19 +224,18 @@ document.addEventListener('DOMContentLoaded', function () {
         return response.json();
       })
       .then((data) => {
-        if (!data || !data.data) {
-          allReceipts = []; // Store empty array
-          renderReceiptsTable([]);
-          return;
-        }
-        allReceipts = data.data; // Store all receipts for filtering
-        renderReceiptsTable(allReceipts);
+        currentReceipts = data.data || [];
+        currentPage = data.page || 1;
+        totalPages = data.totalPages || 1;
+        renderReceiptsTable(currentReceipts);
+        updateReceiptsPagination();
       })
       .catch((error) => {
         console.error('Error:', error);
         showNotification('Error loading receipts', 'error');
-        allReceipts = []; // Reset on error
-        renderReceiptsTable([]); // Render empty table on error
+        currentReceipts = [];
+        renderReceiptsTable([]);
+        updateReceiptsPagination();
       });
   }
 
@@ -253,8 +283,8 @@ document.addEventListener('DOMContentLoaded', function () {
       const outstanding = receipt.totalAmount - receipt.paidAmount;
 
       tr.innerHTML = `
-        <td>${receipt.contractorName}</td>
-        <td>${receipt.period}</td>
+        <td>${escapeHtml(receipt.contractorName)}</td>
+        <td>${escapeHtml(receipt.period)}</td>
         <td>₹${receipt.totalAmount.toFixed(2)}</td>
         <td>₹${receipt.paidAmount.toFixed(2)}</td>
         <td>₹${outstanding.toFixed(2)}</td>
@@ -505,8 +535,8 @@ document.addEventListener('DOMContentLoaded', function () {
         invoice.items.forEach((item) => {
           itemsHtml += `
             <tr>
-              <td>${item.equipmentName}</td>
-              <td>${item.equipmentType}</td>
+              <td>${escapeHtml(item.equipmentName)}</td>
+              <td>${escapeHtml(item.equipmentType)}</td>
               <td>${item.amount}</td>
               <td>₹${item.unitPrice.toFixed(2)}</td>
               <td>₹${item.totalPrice.toFixed(2)}</td>
@@ -522,7 +552,7 @@ document.addEventListener('DOMContentLoaded', function () {
             </div>
             <div class="detail-row">
               <span class="label">Contractor:</span>
-              <span>${invoice.contractorName}</span>
+              <span>${escapeHtml(invoice.contractorName)}</span>
             </div>
             <div class="detail-row">
               <span class="label">Date:</span>
@@ -530,8 +560,8 @@ document.addEventListener('DOMContentLoaded', function () {
             </div>
             <div class="detail-row">
               <span class="label">Status:</span>
-              <span class="status-pill status-${invoice.status}">${
-          invoice.status
+              <span class="status-pill status-${escapeHtml(invoice.status)}">${
+          escapeHtml(invoice.status)
         }</span>
             </div>
           </div>
@@ -621,7 +651,7 @@ document.addEventListener('DOMContentLoaded', function () {
       .then((data) => {
         showNotification('تم إنشاء الالتزام بنجاح', 'success');
         closeReceiptModal();
-        loadAllReceipts();
+        loadReceipts();
       })
       .catch((error) => {
         console.error('Error:', error);
@@ -658,7 +688,7 @@ document.addEventListener('DOMContentLoaded', function () {
       .then((data) => {
         showNotification('تم تحديث المبلغ المدفوع بنجاح', 'success');
         closeViewReceiptModal();
-        loadAllReceipts();
+        loadReceipts();
       })
       .catch((error) => {
         console.error('Error:', error);
@@ -700,7 +730,7 @@ document.addEventListener('DOMContentLoaded', function () {
         showNotification('تم حذف الالتزام بنجاح', 'success');
         deleteConfirmationModal.style.display = 'none';
         closeViewReceiptModal();
-        loadAllReceipts();
+        loadReceipts();
         receiptToDelete = null;
       })
       .catch((error) => {

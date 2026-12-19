@@ -19,6 +19,14 @@ const app = express();
 // Serve static files (HTML, CSS, JS) from the 'public' folder
 app.use(express.static(path.join(__dirname, 'public')));
 
+// Bundle Font Awesome locally (no external CDN needed)
+app.use(
+  '/vendor/font-awesome',
+  express.static(
+    path.join(__dirname, 'node_modules', '@fortawesome', 'fontawesome-free')
+  )
+);
+
 // Set up view engine
 app.set('view engine', 'pug');
 app.set('views', path.join(__dirname, 'views'));

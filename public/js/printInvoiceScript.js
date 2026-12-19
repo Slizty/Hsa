@@ -199,16 +199,16 @@ class PrintInvoiceModal {
         <div class="contractor-header">
           <label class="contractor-checkbox">
             <input type="checkbox" class="contractor-cb" data-contractor="${
-              contractor.name
+              escapeHtml(contractor.name)
             }">
-            <span class="contractor-name">${contractor.name}</span>
+            <span class="contractor-name">${escapeHtml(contractor.name)}</span>
             <span class="contractor-dues">Dues: ₹${contractor.dues.toFixed(
               2
             )}</span>
           </label>
         </div>
         <div class="invoices-list" id="invoices-${
-          contractor.name
+          escapeHtml(contractor.name)
         }" style="display: none;">
           ${
             contractorInvoices.length > 0
@@ -218,23 +218,23 @@ class PrintInvoiceModal {
                 <div class="invoice-item">
                   <label class="invoice-checkbox">
                     <input type="checkbox" class="invoice-cb" 
-                           data-contractor="${contractor.name}" 
+                           data-contractor="${escapeHtml(contractor.name)}" 
                            data-invoice-id="${invoice._id}"
                            data-total-amount="${invoice.totalAmount}"
-                           data-status="${invoice.status}">
+                           data-status="${escapeHtml(invoice.status)}">
                     <div class="invoice-details">
                       <div class="invoice-main">
                         <span class="invoice-date">${new Date(
                           invoice.date
                         ).toLocaleDateString()}</span>
-                        <span class="invoice-site">Site: ${invoice.site}</span>
+                        <span class="invoice-site">Site: ${escapeHtml(invoice.site)}</span>
                       </div>
                       <div class="invoice-info">
                         <span class="invoice-amount">₹${invoice.totalAmount.toFixed(
                           2
                         )}</span>
-                        <span class="invoice-status status-${invoice.status}">${
-                      invoice.status
+                        <span class="invoice-status status-${escapeHtml(invoice.status)}">${
+                      escapeHtml(invoice.status)
                     }</span>
                       </div>
                     </div>

@@ -87,6 +87,8 @@ block modals
               input#amount-input(
                 value="1" 
                 type="number"
+                min="0.01"
+                step="any"
               )
             button#add-item-btn.secondary-btn(type="button") اضافة بند
         .invoice-total
@@ -150,7 +152,8 @@ block modals
               input#detail-amount-input(
                 value="1" 
                 type="number"
-                min="1"
+                min="0.01"
+                step="any"
               )
             button#add-item-to-invoice-btn.secondary-btn(type="button") اضافة بند
         .detail-row.total

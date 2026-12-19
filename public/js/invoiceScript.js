@@ -276,11 +276,11 @@ function displayInvoices(invoices) {
       statusTranslations[invoice.status] || invoice.status;
 
     row.innerHTML = `
-            <td>${invoice.contractorName}</td>
-            <td>${invoice.site || 'Not specified'}</td>
+            <td>${escapeHtml(invoice.contractorName)}</td>
+            <td>${escapeHtml(invoice.site || 'Not specified')}</td>
             <td>${formattedDate}</td>
             <td>${invoice.totalAmount.toFixed(2)}</td>
-            <td><span class="${statusClass}">${translatedStatus}</span></td>
+            <td><span class="${escapeHtml(statusClass)}">${escapeHtml(translatedStatus)}</span></td>
             <td>
                 <button class="action-btn view-btn" data-id="${
                   invoice._id
@@ -367,7 +367,7 @@ function addItemToInvoice() {
 
   itemDiv.innerHTML = `
         <div class="item-info">
-            <div><strong>${equipment.name}</strong> (${equipment.type})</div>
+            <div><strong>${escapeHtml(equipment.name)}</strong> (${equipment.type})</div>
             <div>Amount: ${amount} x ${unitPrice.toFixed(
     2
   )} = ${totalPrice.toFixed(2)}</div>
@@ -500,11 +500,11 @@ async function openViewInvoiceModal(invoiceId) {
         equipmentTypeTranslations[item.equipmentType] || item.equipmentType;
 
       row.innerHTML = `
-                <td>${item.equipmentName}</td>
-                <td>${translatedType}</td>
+                <td>${escapeHtml(item.equipmentName)}</td>
+                <td>${escapeHtml(translatedType)}</td>
                 <td class="amount-cell">
                     <span class="amount-display">${item.amount}</span>
-                    <input type="number" class="amount-input" value="${item.amount}" min="1" style="display: none;">
+                    <input type="number" class="amount-input" value="${item.amount}" min="0.01" step="any" style="display: none;">
                 </td>
                 <td>${item.unitPrice.toFixed(2)}</td>
                 <td class="total-price">${item.totalPrice.toFixed(2)}</td>
@@ -1228,7 +1228,7 @@ function renderLocationsPanel() {
     item.dataset.id = loc._id;
 
     item.innerHTML = `
-      <span class="location-name">${loc.name}</span>
+      <span class="location-name">${escapeHtml(loc.name)}</span>
       <div class="location-actions">
         <button class="icon-btn edit-location-btn" title="تعديل">✏️</button>
         <button class="icon-btn delete-location-btn" title="حذف">🗑️</button>
@@ -1267,7 +1267,7 @@ function startEditLocation(itemEl, loc) {
   const originalName = loc.name;
 
   // Replace name with input
-  nameSpan.innerHTML = `<input type="text" class="edit-location-input" value="${originalName}" />`;
+  nameSpan.innerHTML = `<input type="text" class="edit-location-input" value="${escapeHtml(originalName)}" />`;
   const input = nameSpan.querySelector('input');
   input.focus();
   input.select();

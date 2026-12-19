@@ -77,20 +77,17 @@ receiptSchema.pre('save', async function (next) {
       0
     );
 
-    // Only adjust dues if this is a new document (not an update)
-    if (this.isNew && this.paidAmount > 0) {
-      // Subtract paid amount from contractor's dues
-      contractor.dues -= this.paidAmount;
-      await contractor.save();
-    }
-
     next();
   } catch (error) {
     next(error);
   }
 });
 
-// Create a virtual for formatted date range
+// Index for contractor queries and pagination
+receiptSchema.index({ contractorName: 1 });
+receiptSchema.index({ createdAt: -1 });
+
+// Create virtual for formatted date range
 receiptSchema.virtual('period').get(function () {
   const formatDate = (date) => {
     const day = date.getDate().toString().padStart(2, '0');

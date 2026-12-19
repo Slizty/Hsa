@@ -25,7 +25,12 @@ const userSchema = new mongoose.Schema({
   },
   passwordConfirm: {
     type: String,
-    required: [true, 'Please confirm your password'],
+    required: [
+      function () {
+        return this.isNew || this.isModified('password');
+      },
+      'Please confirm your password',
+    ],
     validate: {
       validator: function (val) {
         return val === this.password;

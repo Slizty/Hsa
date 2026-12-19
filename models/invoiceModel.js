@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const Counter = require('./counterModel');
 
 const invoiceSchema = new mongoose.Schema({
   contractorName: {
@@ -37,7 +38,7 @@ const invoiceSchema = new mongoose.Schema({
       amount: {
         type: Number,
         required: true,
-        min: 1,
+        min: 0.01,
       },
       unitPrice: {
         type: Number,
@@ -62,7 +63,10 @@ const invoiceSchema = new mongoose.Schema({
 
 // Create indexes for better query performance
 invoiceSchema.index({ date: -1 }); // For sorting by date (newest first)
-invoiceSchema.index({ contractorName: 1, site: 1 }); // For contractor-site queries
+invoiceSchema.index(
+  { contractorName: 1, site: 1, invoiceNumber: 1 },
+  { unique: true }
+); // Sequential numbers per contractor-site, prevents duplicates
 invoiceSchema.index({ status: 1 }); // For filtering by status
 invoiceSchema.index({ contractorName: 1, date: -1 }); // For contractor queries sorted by date
 
@@ -71,13 +75,34 @@ invoiceSchema.statics.getNextInvoiceNumber = async function (
   contractorName,
   site
 ) {
+  const key = `${contractorName}::${site}`;
+
+  // Seed the counter from existing data (handles legacy invoices)
   const latestInvoice = await this.findOne(
     { contractorName, site },
     { invoiceNumber: 1 },
     { sort: { invoiceNumber: -1 } }
+  ).lean();
+  const maxExisting = latestInvoice ? latestInvoice.invoiceNumber : 0;
+
+  try {
+    await Counter.updateOne(
+      { _id: key },
+      { $max: { seq: maxExisting } },
+      { upsert: true }
+    );
+  } catch (err) {
+    if (err.code !== 11000) throw err;
+  }
+
+  // Atomic increment guarantees unique numbers under concurrent requests
+  const counter = await Counter.findByIdAndUpdate(
+    key,
+    { $inc: { seq: 1 } },
+    { new: true }
   );
 
-  return latestInvoice ? latestInvoice.invoiceNumber + 1 : 1;
+  return counter.seq;
 };
 
 // Middleware to fetch contractor data and validate items before saving

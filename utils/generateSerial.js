@@ -2,44 +2,27 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 
-// Generate a 32-digit serial number
-const generateSerial = () => {
-  return Array.from({ length: 32 }, () => Math.floor(Math.random() * 10)).join(
-    ''
-  );
-};
+// License payload that authController verifies against the embedded public key
+const LICENSE_PAYLOAD = 'HSA-LICENSE-V1';
 
-// Encryption key and IV (in real production, these would be stored more securely)
-const ENCRYPTION_KEY = crypto.randomBytes(32);
-const IV = crypto.randomBytes(16);
+const privateKeyPath = path.join(__dirname, '..', 'License', 'private.pem');
+const privateKey = fs.readFileSync(privateKeyPath, 'utf8');
 
-// Encrypt the serial
-const encryptSerial = (serial) => {
-  const cipher = crypto.createCipheriv('aes-256-cbc', ENCRYPTION_KEY, IV);
-  let encrypted = cipher.update(serial, 'utf8', 'hex');
-  encrypted += cipher.final('hex');
-  return encrypted;
-};
+// Sign the payload (Ed25519)
+const signature = crypto
+  .sign(null, Buffer.from(LICENSE_PAYLOAD), privateKey)
+  .toString('base64');
 
-// Generate and save the license
-const serial = generateSerial();
-const encrypted = encryptSerial(serial);
+// Save to Desktop and the project's License folder
+const desktopPath = path.join(require('os').homedir(), 'Desktop', 'license.key');
+fs.writeFileSync(desktopPath, signature);
 
-// Save to desktop
-const desktopPath = path.join(
-  require('os').homedir(),
-  'Desktop',
-  'license.key'
-);
-fs.writeFileSync(desktopPath, encrypted);
+const licenseDir = path.join(__dirname, '..', 'License');
+fs.mkdirSync(licenseDir, { recursive: true });
+fs.writeFileSync(path.join(licenseDir, 'license.key'), signature);
 
-// Save encryption details for the API (you'll need these values in the API)
-console.log('\nIMPORTANT: Copy these values into your authController.js:\n');
+console.log('License file has been saved to Desktop as "license.key"');
+console.log(`Also saved to: ${path.join(licenseDir, 'license.key')}`);
 console.log(
-  `const ENCRYPTION_KEY = Buffer.from('${ENCRYPTION_KEY.toString(
-    'hex'
-  )}', 'hex');`
+  'Deploy it to: C:\\ProgramData\\license.key on the target machine'
 );
-console.log(`const IV = Buffer.from('${IV.toString('hex')}', 'hex');`);
-console.log(`const VALID_SERIAL = '${serial}';\n`);
-console.log('License file has been saved to desktop as "license.key"');

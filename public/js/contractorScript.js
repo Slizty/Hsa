@@ -161,7 +161,7 @@ document.addEventListener('DOMContentLoaded', function () {
         : 0;
 
       card.innerHTML = `
-                <h3>${contractor.name}</h3>
+                <h3>${escapeHtml(contractor.name)}</h3>
                 <p><strong>المستحقات:</strong> ${contractor.dues.toFixed(2)}</p>
                 <p><strong>المعدات / التوريدات:</strong> ${equipmentCount}</p>
                 <div class="equipment-badges">
@@ -171,7 +171,7 @@ document.addEventListener('DOMContentLoaded', function () {
                             .slice(0, 3)
                             .map(
                               (eq) =>
-                                `<span class="equipment-badge">${eq.name}</span>`
+                                `<span class="equipment-badge">${escapeHtml(eq.name)}</span>`
                             )
                             .join('')
                         : ''
@@ -247,7 +247,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const row = document.createElement('div');
         row.className = 'equipment-table-row';
         row.innerHTML = `
-                    <div>${item.name}</div>
+                    <div>${escapeHtml(item.name)}</div>
                     <div>${item.type === 'equipment' ? 'معدة' : 'توريد'}</div>
                     <div>$${
                       rate ? rate.toFixed(2) : '0.00'

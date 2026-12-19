@@ -3,72 +3,102 @@ const Contractor = require('../models/contractorModel');
 const catchAsync = require('../utils/catchAsync');
 const AppError = require('../utils/appError');
 const factory = require('./factory');
+const updateContractorDues = require('../utils/updateContractorDues');
 const ExcelJS = require('exceljs');
 const path = require('path'); // Useful for path manipulation (optional, but good practice)
 const fs = require('fs'); // For reading the logo file
+
+const escapeRegex = (value) =>
+  String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // Get all invoices with pagination
 exports.getAllInvoices = catchAsync(async (req, res, next) => {
   // Extract query parameters
   const page = parseInt(req.query.page) || 1;
   const limit = parseInt(req.query.limit) || 20;
-  const skip = (page - 1) * limit;
   
   // Build query filter
   const filter = {};
   
   // Add search by contractor name OR site if provided
   if (req.query.search) {
+    const search = escapeRegex(req.query.search);
     filter.$or = [
-      { contractorName: { $regex: req.query.search, $options: 'i' } },
-      { site: { $regex: req.query.search, $options: 'i' } }
+      { contractorName: { $regex: search, $options: 'i' } },
+      { site: { $regex: search, $options: 'i' } }
     ];
   }
   
   // Get total count for pagination info
   const totalInvoices = await Invoice.countDocuments(filter);
+  const totalPages = Math.max(Math.ceil(totalInvoices / limit), 1);
+  const safePage = Math.min(Math.max(page, 1), totalPages);
+  const skip = (safePage - 1) * limit;
   
   // Fetch invoices with pagination, sorted by date (newest first)
   const invoices = await Invoice.find(filter)
     .sort({ date: -1 })
     .skip(skip)
-    .limit(limit)
-    .lean();
+    .limit(limit);
   
   res.status(200).json({
     status: 'success',
     results: invoices.length,
     totalResults: totalInvoices,
-    page,
-    totalPages: Math.ceil(totalInvoices / limit),
+    page: safePage,
+    totalPages,
     data: invoices,
   });
 });
 exports.getInvoice = factory.getOne(Invoice);
-exports.updateInvoice = factory.updateOne(Invoice);
-exports.deleteInvoice = catchAsync(async (req, res, next) => {
-  const { subtractDues, contractorName, amount } = req.body;
 
-  // First delete the invoice
+// Update an invoice (loads and saves so model validation/recalculation runs)
+exports.updateInvoice = catchAsync(async (req, res, next) => {
+  const invoice = await Invoice.findById(req.params.id);
+  if (!invoice) {
+    return next(new AppError('No invoice found with that ID', 404));
+  }
+
+  const oldContractorName = invoice.contractorName;
+  const allowedFields = [
+    'contractorName',
+    'site',
+    'invoiceNumber',
+    'date',
+    'status',
+    'items',
+  ];
+
+  for (const field of allowedFields) {
+    if (req.body[field] !== undefined) {
+      invoice[field] = req.body[field];
+    }
+  }
+
+  await invoice.save();
+
+  // Recalculate dues for the affected contractor(s)
+  await updateContractorDues(oldContractorName);
+  if (invoice.contractorName !== oldContractorName) {
+    await updateContractorDues(invoice.contractorName);
+  }
+
+  res.status(200).json({
+    status: 'success',
+    data: invoice,
+  });
+});
+
+exports.deleteInvoice = catchAsync(async (req, res, next) => {
+  // Delete the invoice first so we know it actually existed
   const invoice = await Invoice.findByIdAndDelete(req.params.id);
 
   if (!invoice) {
     return next(new AppError('No invoice found with that ID', 404));
   }
 
-  // If subtractDues is true, update contractor's dues
-  if (subtractDues) {
-    const contractor = await Contractor.findOne({ name: contractorName });
-    if (!contractor) {
-      return next(
-        new AppError(`Contractor "${contractorName}" not found`, 404)
-      );
-    }
-
-    // Subtract the amount from contractor's dues
-    contractor.dues -= amount;
-    await contractor.save();
-  }
+  // Recalculate contractor dues from the remaining invoices/receipts
+  await updateContractorDues(invoice.contractorName);
 
   res.status(204).json({
     status: 'success',
@@ -111,9 +141,8 @@ exports.createInvoice = catchAsync(async (req, res, next) => {
   // Save the invoice
   await invoice.save();
 
-  // Update contractor's dues
-  contractor.dues += invoice.totalAmount;
-  await contractor.save();
+  // Recalculate contractor's dues from source of truth
+  await updateContractorDues(contractorName);
 
   res.status(201).json({
     status: 'success',
@@ -138,13 +167,8 @@ exports.addInvoiceItem = catchAsync(async (req, res, next) => {
     await invoice.addItem(equipmentName, amount);
     await invoice.save();
 
-    // Update contractor's dues with the new item's total price
-    const newItem = invoice.items[invoice.items.length - 1];
-    const contractor = await Contractor.findOne({ name: invoice.contractorName });
-    if (contractor) {
-      contractor.dues += newItem.totalPrice;
-      await contractor.save();
-    }
+    // Recalculate contractor's dues from source of truth
+    await updateContractorDues(invoice.contractorName);
 
     res.status(200).json({
       status: 'success',
@@ -158,7 +182,6 @@ exports.addInvoiceItem = catchAsync(async (req, res, next) => {
 // Remove an item from an existing invoice
 exports.removeInvoiceItem = catchAsync(async (req, res, next) => {
   const { itemId } = req.params;
-  const { subtractDues, contractorName, amount } = req.body;
 
   const invoice = await Invoice.findById(req.params.id);
   if (!invoice) {
@@ -185,21 +208,10 @@ exports.removeInvoiceItem = catchAsync(async (req, res, next) => {
     0
   );
 
-  // If subtractDues is true, update contractor's dues
-  if (subtractDues) {
-    const contractor = await Contractor.findOne({ name: contractorName });
-    if (!contractor) {
-      return next(
-        new AppError(`Contractor "${contractorName}" not found`, 404)
-      );
-    }
-
-    // Subtract the amount from contractor's dues
-    contractor.dues -= amount;
-    await contractor.save();
-  }
-
   await invoice.save();
+
+  // Recalculate contractor's dues from source of truth
+  await updateContractorDues(invoice.contractorName);
 
   res.status(200).json({
     status: 'success',
@@ -241,6 +253,9 @@ exports.updateInvoiceItem = catchAsync(async (req, res, next) => {
   );
 
   await invoice.save();
+
+  // Recalculate contractor's dues from source of truth
+  await updateContractorDues(invoice.contractorName);
 
   res.status(200).json({
     status: 'success',
@@ -293,8 +308,7 @@ exports.getContractorInvoices = catchAsync(async (req, res, next) => {
   const invoices = await Invoice.find({ contractorName })
     .sort({ date: -1 })
     .skip(skip)
-    .limit(limit)
-    .lean();
+    .limit(limit);
 
   res.status(200).json({
     status: 'success',

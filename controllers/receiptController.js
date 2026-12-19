@@ -4,16 +4,63 @@ const Invoice = require('../models/invoiceModel');
 const catchAsync = require('../utils/catchAsync');
 const AppError = require('../utils/appError');
 const factory = require('./factory');
+const updateContractorDues = require('../utils/updateContractorDues');
 const ExcelJS = require('exceljs');
 
-// Get all receipts
-exports.getAllReceipts = factory.getAll(Receipt);
+const escapeRegex = (value) =>
+  String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+// Get all receipts with pagination
+exports.getAllReceipts = catchAsync(async (req, res, next) => {
+  const page = parseInt(req.query.page) || 1;
+  const limit = parseInt(req.query.limit) || 20;
+
+  const filter = {};
+  if (req.query.search) {
+    filter.contractorName = {
+      $regex: escapeRegex(req.query.search),
+      $options: 'i',
+    };
+  }
+
+  const totalReceipts = await Receipt.countDocuments(filter);
+  const totalPages = Math.max(Math.ceil(totalReceipts / limit), 1);
+  const safePage = Math.min(Math.max(page, 1), totalPages);
+  const skip = (safePage - 1) * limit;
+
+  const receipts = await Receipt.find(filter)
+    .sort({ createdAt: -1 })
+    .skip(skip)
+    .limit(limit);
+
+  res.status(200).json({
+    status: 'success',
+    results: receipts.length,
+    totalResults: totalReceipts,
+    page: safePage,
+    totalPages,
+    data: receipts,
+  });
+});
 
 // Get single receipt by ID
 exports.getReceipt = factory.getOne(Receipt);
 
-// Delete receipt
-exports.deleteReceipt = factory.deleteOne(Receipt);
+// Delete receipt and recalculate contractor dues
+exports.deleteReceipt = catchAsync(async (req, res, next) => {
+  const receipt = await Receipt.findByIdAndDelete(req.params.id);
+
+  if (!receipt) {
+    return next(new AppError('No receipt found with that ID', 404));
+  }
+
+  await updateContractorDues(receipt.contractorName);
+
+  res.status(204).json({
+    status: 'success',
+    data: null,
+  });
+});
 
 // Create a new receipt
 exports.createReceipt = catchAsync(async (req, res, next) => {
@@ -47,6 +94,9 @@ exports.createReceipt = catchAsync(async (req, res, next) => {
     paidAmount: req.body.paidAmount || 0,
   });
 
+  // Recalculate contractor's dues from source of truth
+  await updateContractorDues(req.body.contractorName);
+
   // Check if any invoices were found
   if (receipt.invoices.length === 0) {
     return res.status(200).json({
@@ -63,71 +113,38 @@ exports.createReceipt = catchAsync(async (req, res, next) => {
   });
 });
 
-// Update receipt with dues adjustment
+// Update receipt (loads and saves so invoice linkage/totals recalculate)
 exports.updateReceipt = catchAsync(async (req, res, next) => {
-  // If updating paid amount, we need to adjust contractor dues
-  if (req.body.paidAmount !== undefined) {
-    // Get the current receipt to find the old paid amount
-    const currentReceipt = await Receipt.findById(req.params.id);
-    if (!currentReceipt) {
-      return next(new AppError('No receipt found with that ID', 404));
-    }
-
-    // Get the contractor
-    const contractor = await Contractor.findOne({
-      name: currentReceipt.contractorName,
-    });
-    if (!contractor) {
-      return next(
-        new AppError(
-          `Contractor "${currentReceipt.contractorName}" not found`,
-          404
-        )
-      );
-    }
-
-    // Calculate the difference in paid amount
-    const oldPaidAmount = currentReceipt.paidAmount;
-    const newPaidAmount = req.body.paidAmount;
-    const paidAmountDifference = newPaidAmount - oldPaidAmount;
-
-    // Adjust contractor dues by the difference
-    contractor.dues -= paidAmountDifference;
-    await contractor.save();
-
-    // Update the receipt
-    const updatedReceipt = await Receipt.findByIdAndUpdate(
-      req.params.id,
-      req.body,
-      {
-        new: true,
-        runValidators: true,
-      }
-    );
-
-    return res.status(200).json({
-      status: 'success',
-      data: updatedReceipt,
-    });
+  const receipt = await Receipt.findById(req.params.id);
+  if (!receipt) {
+    return next(new AppError('No receipt found with that ID', 404));
   }
 
-  // For other updates, use the factory function
-  const updatedReceipt = await Receipt.findByIdAndUpdate(
-    req.params.id,
-    req.body,
-    {
-      new: true,
-      runValidators: true,
-    }
-  );
+  const oldContractorName = receipt.contractorName;
+  const allowedFields = [
+    'contractorName',
+    'startDate',
+    'endDate',
+    'paidAmount',
+  ];
 
-  if (!updatedReceipt) {
-    return next(new AppError('No receipt found with that ID', 404));
+  for (const field of allowedFields) {
+    if (req.body[field] !== undefined) {
+      receipt[field] = req.body[field];
+    }
+  }
+
+  await receipt.save();
+
+  // Recalculate dues for the affected contractor(s)
+  await updateContractorDues(oldContractorName);
+  if (receipt.contractorName !== oldContractorName) {
+    await updateContractorDues(receipt.contractorName);
   }
 
   res.status(200).json({
     status: 'success',
-    data: updatedReceipt,
+    data: receipt,
   });
 });
 

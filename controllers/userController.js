@@ -3,8 +3,43 @@ const factory = require('./factory');
 const catchAsync = require('../utils/catchAsync');
 const AppError = require('../utils/appError');
 
+const escapeRegex = (value) =>
+  String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+// Get users with pagination and optional username search
+exports.getAllUsers = catchAsync(async (req, res, next) => {
+  const page = parseInt(req.query.page) || 1;
+  const limit = parseInt(req.query.limit) || 10;
+
+  const filter = {};
+  if (req.query.search) {
+    filter.username = {
+      $regex: escapeRegex(req.query.search),
+      $options: 'i',
+    };
+  }
+
+  const totalUsers = await User.countDocuments(filter);
+  const totalPages = Math.max(Math.ceil(totalUsers / limit), 1);
+  const safePage = Math.min(Math.max(page, 1), totalPages);
+  const skip = (safePage - 1) * limit;
+
+  const users = await User.find(filter)
+    .sort({ username: 1 })
+    .skip(skip)
+    .limit(limit);
+
+  res.status(200).json({
+    status: 'success',
+    results: users.length,
+    totalResults: totalUsers,
+    page: safePage,
+    totalPages,
+    data: users,
+  });
+});
+
 // Basic CRUD operations using factory functions
-exports.getAllUsers = factory.getAll(User);
 exports.getUser = factory.getOne(User);
 exports.createUser = factory.createOne(User);
 exports.updateUser = factory.updateOne(User);

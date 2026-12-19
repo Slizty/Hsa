@@ -19,9 +19,7 @@ document.addEventListener('DOMContentLoaded', function () {
   // Pagination state
   let currentPage = 1;
   let totalPages = 1;
-  let usersPerPage = 10;
-  let allUsers = [];
-  let filteredUsers = [];
+  let currentUsers = [];
 
   // Open create user modal
   createUserBtn.addEventListener('click', function () {
@@ -148,34 +146,39 @@ document.addEventListener('DOMContentLoaded', function () {
       });
   });
 
-  // Search functionality
+  // Search functionality (debounced server-side search)
+  let searchTimeout = null;
   searchInput.addEventListener('input', function () {
-    const searchTerm = this.value.toLowerCase();
-    filteredUsers = allUsers.filter((user) =>
-      user.username.toLowerCase().includes(searchTerm)
-    );
-    currentPage = 1;
-    renderUsers();
+    clearTimeout(searchTimeout);
+    searchTimeout = setTimeout(() => {
+      fetchUsers(1);
+    }, 300);
   });
 
   // Pagination handlers
   prevPageBtn.addEventListener('click', function () {
     if (currentPage > 1) {
-      currentPage--;
-      renderUsers();
+      fetchUsers(currentPage - 1);
     }
   });
 
   nextPageBtn.addEventListener('click', function () {
     if (currentPage < totalPages) {
-      currentPage++;
-      renderUsers();
+      fetchUsers(currentPage + 1);
     }
   });
 
   // Fetch users from API
-  function fetchUsers() {
-    fetch('/hsa/users')
+  function fetchUsers(page) {
+    if (page === undefined) page = currentPage;
+
+    const params = new URLSearchParams({ page, limit: 10 });
+    const searchTerm = searchInput.value.trim();
+    if (searchTerm) {
+      params.set('search', searchTerm);
+    }
+
+    fetch(`/hsa/users?${params.toString()}`)
       .then((response) => {
         if (!response.ok) {
           throw new Error('Failed to fetch users');
@@ -183,9 +186,10 @@ document.addEventListener('DOMContentLoaded', function () {
         return response.json();
       })
       .then((data) => {
-        allUsers = data.data;
-        filteredUsers = [...allUsers];
-        renderUsers();
+        currentUsers = data.data || [];
+        currentPage = data.page || 1;
+        totalPages = data.totalPages || 1;
+        renderUsers(currentUsers);
       })
       .catch((error) => {
         showMessage(error.message || 'Error fetching users', 'error');
@@ -194,11 +198,8 @@ document.addEventListener('DOMContentLoaded', function () {
       });
   }
 
-  // Render users table
-  function renderUsers() {
-    // Calculate total pages
-    totalPages = Math.ceil(filteredUsers.length / usersPerPage);
-
+  // Render users table (current page returned by server)
+  function renderUsers(users) {
     // Update pagination info
     pageInfo.textContent = `Page ${currentPage} of ${totalPages || 1}`;
 
@@ -206,22 +207,17 @@ document.addEventListener('DOMContentLoaded', function () {
     prevPageBtn.disabled = currentPage <= 1;
     nextPageBtn.disabled = currentPage >= totalPages;
 
-    // Get current page users
-    const startIndex = (currentPage - 1) * usersPerPage;
-    const endIndex = startIndex + usersPerPage;
-    const currentUsers = filteredUsers.slice(startIndex, endIndex);
-
     // Clear table
     usersTableBody.innerHTML = '';
 
     // If no users
-    if (currentUsers.length === 0) {
+    if (!users || users.length === 0) {
       usersTableBody.innerHTML = '<tr><td colspan="3">No users found</td></tr>';
       return;
     }
 
     // Add users to table
-    currentUsers.forEach((user) => {
+    users.forEach((user) => {
       const row = document.createElement('tr');
 
       // Username cell

@@ -12,8 +12,8 @@ html(lang="en")
       rel="stylesheet"
     )
     block additionalStyles
-    // Add Font Awesome for icons
-    link(rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css")
+    // Add Font Awesome for icons (bundled locally)
+    link(rel="stylesheet" href="/vendor/font-awesome/css/all.min.css")
   body
     // Notification container
     #notification-container.notification-container
@@ -40,6 +40,16 @@ html(lang="en")
     script.
       // Notification system
       const notificationContainer = document.getElementById('notification-container');
+
+      function escapeHtml(value) {
+        if (value === null || value === undefined) return '';
+        return String(value)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
       
       function showNotification(message, type = 'info') {
         // Configure timing based on type
@@ -101,9 +111,6 @@ html(lang="en")
         }, 300); // Match animation duration
       }
 
-      setTimeout(() => {
-        const cookie = document.cookie;
-      }, 2000);
       document.addEventListener('DOMContentLoaded', function() {
         // Logout functionality
         document.getElementById('logoutBtn').addEventListener('click', async function(e) {
@@ -124,45 +131,21 @@ html(lang="en")
           }
         });
 
-        // Try to get user role from JWT cookie
-        const jwtCookie = document.cookie
-          .split(';')
-          .map(cookie => cookie.trim())
-          .find(cookie => cookie.startsWith('jwt='));
-
-        let userRole = '';
-        
-        // If we have a JWT cookie and it's not the logout value
-        if (jwtCookie && !jwtCookie.includes('loggedout')) {
-            console.log(1)
-          try {
-            // Get the token part
-            const token = jwtCookie.split('=')[1];
-            
-            // You can check if a user is admin by making a simple API request
-            // This is simpler than trying to decode JWT on the client side
-            fetch('users/check-role')
-              .then(response => response.json())
-              .then(data => {
-                // If the user has the 'mo' role, show the Users tab
-                if (data.role === 'mo') {
-                  document.querySelector('.user-admin-only').style.display = 'block';
-                } else {
-                  document.querySelector('.user-admin-only').style.display = 'none';
-                }
-              })
-              .catch(err => {
-                console.error('Error checking user role', err);
-                document.querySelector('.user-admin-only').style.display = 'none';
-              });
-          } catch (e) {
-            console.error('Error processing JWT', e);
+        // Ask the server for the current user's role (JWT cookie is HTTP-only)
+        fetch('/Hsa/users/check-role', { credentials: 'include' })
+          .then(response => {
+            if (!response.ok) throw new Error('Not authenticated');
+            return response.json();
+          })
+          .then(data => {
+            // If the user has the 'mo' role, show the Users tab
+            document.querySelector('.user-admin-only').style.display =
+              data.role === 'mo' ? 'block' : 'none';
+          })
+          .catch(err => {
+            console.error('Error checking user role', err);
             document.querySelector('.user-admin-only').style.display = 'none';
-          }
-        } else {
-          // No valid JWT found, hide the Users tab
-          document.querySelector('.user-admin-only').style.display = 'none';
-        }
+          });
         
         // Disable clicking on current page link
         const navLinks = document.querySelectorAll('.nav-link');

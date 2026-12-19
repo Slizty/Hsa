@@ -25,7 +25,7 @@ const sendError = (err, res) => {
 };
 
 module.exports = (err, req, res, next) => {
-  let error = { ...err, message: err.message };
+  let error = err;
 
   if (error.name === 'CastError') error = handleCastErrorDB(error);
   if (error.code === 11000) error = handleDuplicateFieldsDB(error);

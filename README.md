@@ -32,7 +32,7 @@ A full-stack **Electron desktop application** for managing contractor operations
 - Password hashing with **bcrypt** (12 salt rounds)
 - Role-based access control (`manager` / `standard user`)
 - Route protection middleware for both REST API and server-rendered views
-- Custom **AES-256-CBC license validation** system for production builds
+- Custom **Ed25519-signed license validation** system for production builds
 
 ### 🌍 Bilingual Interface
 - Full English and Arabic language support

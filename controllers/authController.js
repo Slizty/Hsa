@@ -8,13 +8,20 @@ const fs = require('fs');
 const path = require('path');
 const { dialog } = require('electron');
 
-// License validation constants
-const ENCRYPTION_KEY = Buffer.from(
-  'a3ee33c6bbfccc69a5556f3ac7a21efbd2b3cc2ad03d64d07e4b47ea37a5dcb5',
-  'hex'
-);
-const IV = Buffer.from('6c86b0ab39ad4a118d318bf52ca6a674', 'hex');
-const VALID_SERIAL = '03079551035748998693930223408787';
+// License validation constants (Ed25519 — only the public key ships with the app)
+const LICENSE_PUBLIC_KEY = `-----BEGIN PUBLIC KEY-----
+MCowBQYDK2VwAyEAo+m8x0hQYXlg8YHcWGdUL/D70qOzDXP97mN97SJ59+o=
+-----END PUBLIC KEY-----`;
+const LICENSE_PAYLOAD = 'HSA-LICENSE-V1';
+
+const failLicense = () => {
+  if (typeof global.showErrorBox === 'function') {
+    global.showErrorBox('License Error', '4k');
+  } else {
+    console.error('License Error: 4k');
+  }
+  process.exit(1);
+};
 
 // Validate license on startup (skip only in electron development mode)
 const validateLicense = () => {
@@ -30,22 +37,38 @@ const validateLicense = () => {
   }
 
   try {
-    const licensePath = path.join('C:', 'ProgramData', 'license.key');
-    const encryptedSerial = fs.readFileSync(licensePath, 'utf8');
+    const licensePaths = [path.join('C:', 'ProgramData', 'license.key')];
 
-    // Decrypt the serial
-    const decipher = crypto.createDecipheriv('aes-256-cbc', ENCRYPTION_KEY, IV);
-    let decrypted = decipher.update(encryptedSerial, 'hex', 'utf8');
-    decrypted += decipher.final('utf8');
+    let isValid = false;
+    for (const licensePath of licensePaths) {
+      try {
+        if (!fs.existsSync(licensePath)) continue;
+        const signature = Buffer.from(
+          fs.readFileSync(licensePath, 'utf8').trim(),
+          'base64'
+        );
+        // Verify the license signature with the embedded public key
+        if (
+          crypto.verify(
+            null,
+            Buffer.from(LICENSE_PAYLOAD),
+            LICENSE_PUBLIC_KEY,
+            signature
+          )
+        ) {
+          isValid = true;
+          break;
+        }
+      } catch (error) {
+        // Try the next license location
+      }
+    }
 
-    // Validate the serial
-    if (decrypted !== VALID_SERIAL) {
-      global.showErrorBox('License Error', '4k');
-      process.exit(1);
+    if (!isValid) {
+      failLicense();
     }
   } catch (error) {
-    global.showErrorBox('License Error', '4k');
-    process.exit(1);
+    failLicense();
   }
 };
 
@@ -68,7 +91,7 @@ const createSendToken = (user, statusCode, res) => {
     expires: new Date(
       Date.now() + process.env.JWT_COOKIE_EXPIRES_IN * 24 * 60 * 60 * 1000
     ),
-    httpOnly: false,
+    httpOnly: true,
     secure: false, // set to true only in production with HTTPS
   };
 
@@ -171,25 +194,6 @@ exports.restrictTo = (...roles) => {
     }
     next();
   };
-};
-
-exports.isAdmin = async (req, res, next) => {
-  try {
-    // Get cookies from request
-    const cookies = req.cookies;
-
-    // Check if userRole cookie exists and equals 'mo'
-    if (cookies && cookies.userRole === 'mo') {
-      return next();
-    }
-
-    // Not authorized, redirect to contractors page
-    return res.redirect('/hsa/contractor');
-  } catch (error) {
-    // Handle any errors that occur
-    console.error(error);
-    return res.status(500).send('Internal Server Error');
-  }
 };
 
 exports.protectViews = catchAsync(async (req, res, next) => {

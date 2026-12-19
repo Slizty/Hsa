@@ -11,15 +11,19 @@ router.use(authController.protect);
 
 router.get('/logout', authController.logout);
 
-// Restrict to admin ('mo' role)
+// Current user routes (available to all authenticated users)
+router.get('/check-role', (req, res) => {
+  // The protect middleware will add the user to the request
+  res.json({ role: req.user.role });
+});
+router.get('/me', userController.getMe, userController.getUser);
+router.patch('/updateMe', userController.updateMe);
+
+// Restrict everything below to admin ('mo' role)
 router.use(authController.restrictTo('mo'));
 
 // Authentication routes
 router.post('/signup', authController.signup);
-
-// User routes for current user
-router.get('/me', userController.getMe, userController.getUser);
-router.patch('/updateMe', userController.updateMe);
 
 // Admin routes
 router
@@ -33,9 +37,4 @@ router
   .patch(userController.updateUser)
   .delete(userController.deleteUser);
 
-// Add this to your API routes file
-router.get('/check-role', (req, res) => {
-  // The protect middleware will add the user to the request
-  res.json({ role: req.user.role });
-});
 module.exports = router;

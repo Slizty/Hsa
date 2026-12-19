@@ -114,16 +114,16 @@ class PrintModal {
         <div class="contractor-header">
           <label class="contractor-checkbox">
             <input type="checkbox" class="contractor-cb" data-contractor="${
-              contractor.name
+              escapeHtml(contractor.name)
             }">
-            <span class="contractor-name">${contractor.name}</span>
+            <span class="contractor-name">${escapeHtml(contractor.name)}</span>
             <span class="contractor-dues">Dues: ₹${contractor.dues.toFixed(
               2
             )}</span>
           </label>
         </div>
         <div class="receipts-list" id="receipts-${
-          contractor.name
+          escapeHtml(contractor.name)
         }" style="display: none;">
           ${
             contractorReceipts.length > 0
@@ -132,12 +132,12 @@ class PrintModal {
                     (receipt) => `
                 <label class="receipt-checkbox">
                   <input type="checkbox" class="receipt-cb" 
-                         data-contractor="${contractor.name}" 
+                         data-contractor="${escapeHtml(contractor.name)}" 
                          data-receipt-id="${receipt._id}"
                          data-paid-amount="${receipt.paidAmount}"
                          data-total-amount="${receipt.totalAmount}">
                   <span>Receipt ${receipt._id.slice(-6)} - Period: ${
-                      receipt.period
+                      escapeHtml(receipt.period)
                     } - Total: ₹${receipt.totalAmount.toFixed(
                       2
                     )} - Paid: ₹${receipt.paidAmount.toFixed(2)}</span>

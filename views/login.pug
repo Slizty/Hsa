@@ -95,7 +95,6 @@ html(lang="en")
             )
         button(type="submit") Log In
       #error-message.error-message Invalid username or password
-    script(src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js")
     script.
       document
         .getElementById('login-form')
@@ -104,27 +103,23 @@ html(lang="en")
           const username = document.getElementById('username').value;
           const password = document.getElementById('password').value;
           try {
-            const response = await axios.post('/hsa/users/login', {
-              username,
-              password
-            }, {
-              withCredentials: true,  // Important: This enables sending cookies
+            const response = await fetch('/hsa/users/login', {
+              method: 'POST',
+              credentials: 'include',
               headers: {
                 'Content-Type': 'application/json'
-              }
+              },
+              body: JSON.stringify({ username, password })
             });
 
-            if (response.status === 200) {
+            if (response.ok) {
               // No need to handle token manually, the cookie is automatically handled
               window.location.href = '/hsa/contractor';
             } else {
               document.getElementById('error-message').style.display = 'block';
             }
           } catch (error) {
-            console.error(
-              'Login error:',
-              error.response ? error.response.data : error.message
-            );
+            console.error('Login error:', error.message);
             document.getElementById('error-message').style.display = 'block';
           }
         });
